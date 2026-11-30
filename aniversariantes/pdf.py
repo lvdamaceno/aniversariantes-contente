@@ -25,7 +25,6 @@ def gerar_pdf(
     aniversariantes: list[Funcionario], ano: int, mes: int, destino: Path, empresa: str, mostrar_fotos: bool = True
 ) -> Path:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
-    env.filters["curto"] = nome_curto
     tpl = env.get_template("aniversariantes.html")
 
     itens = []
