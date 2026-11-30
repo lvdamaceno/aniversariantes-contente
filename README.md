@@ -82,8 +82,8 @@ O mês e o ano mudam automaticamente para o mês do envio.
 
 Um único **Web Service** no Render (mesma imagem Docker) faz tudo:
 
-- **`/m/<token>`: mural público.** Quem tem o link vê os aniversariantes do mês (nome, empresa, dia/mês e foto, sem cargo, setor ou ano de nascimento) e deixa **recados de felicitação** (até 300 caracteres, publicados na hora; 5 por minuto por IP). O link é secreto e fixo por mês.
-- **`/rh`: área do RH**, com senha única (`ADMIN_SENHA`). O gestor escolhe o mês, **baixa o PDF**, **copia o link do mural**, **apaga recados** impróprios, **gera um novo link** (o antigo deixa de funcionar) e usa "Atualizar da Sankhya" para recarregar o mês.
+- **`/m/<token>`: mural público.** Quem tem o link vê os aniversariantes do mês (primeiro e último nome, dia/mês e foto, sem loja, cargo, setor ou ano de nascimento) e manda parabéns com **botões de emoji** (🎉🥳🎂🎈🎁👏❤️🥂): cada clique soma um emoji que vai enchendo o card. Não há texto livre, então não há o que moderar. O link é secreto e fixo por mês.
+- **`/rh`: área do RH**, com senha única (`ADMIN_SENHA`). O gestor escolhe o mês, **baixa o PDF**, **copia o link do mural**, **gera um novo link** (o antigo deixa de funcionar), usa "Atualizar da Sankhya" para recarregar o mês e tem os botões de e-mail: **Enviar teste** (só para o endereço digitado, com "[Teste]" no assunto) e **Enviar agora para o RH** (para `EMAIL_DESTINATARIOS`; marca o mês como enviado, então o envio automático do dia 1º não repete). Os dois usam os dados já carregados, sem consultar a Sankhya.
 - **Envio mensal:** um agendador interno envia o e-mail com o PDF (e o link do mural, se `PUBLIC_URL` estiver definida) **no dia 1º, a partir das 08:00 de Brasília** (`HORA_ENVIO`). Se o serviço estiver fora do ar nesse horário, envia assim que voltar, no mesmo dia. A tabela `envios` evita envio duplicado. Não há mais Cron Job separado.
 
 Os dados ficam em **SQLite** no disco persistente do Render (`/data`, 1 GB). Por isso o serviço usa o plano **starter** (sempre ligado, pois um serviço que dorme não envia o e-mail) e deve ter **uma instância só**.

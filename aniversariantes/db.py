@@ -1,4 +1,4 @@
-"""Armazenamento: snapshot mensal dos aniversariantes + recados.
+"""Armazenamento: snapshot mensal dos aniversariantes + reações (emojis) do mural.
 
 DATABASE_URL: postgresql://... (produção) ou sqlite:///arquivo.db (desenvolvimento).
 Do aniversariante guarda só o necessário (nome, empresa, dia/mês, foto): sem ano de nascimento, cargo ou setor.
@@ -19,14 +19,13 @@ CREATE TABLE IF NOT EXISTS meses (
     ano INTEGER NOT NULL, mes INTEGER NOT NULL, token TEXT NOT NULL UNIQUE,
     dados TEXT NOT NULL, atualizado_em TEXT NOT NULL, PRIMARY KEY (ano, mes)
 );
-CREATE TABLE IF NOT EXISTS recados (
-    id {serial} PRIMARY KEY, ano INTEGER NOT NULL, mes INTEGER NOT NULL,
-    pessoa TEXT NOT NULL, autor TEXT NOT NULL, texto TEXT NOT NULL, criado_em TEXT NOT NULL
+CREATE TABLE IF NOT EXISTS reacoes (
+    ano INTEGER NOT NULL, mes INTEGER NOT NULL, pessoa TEXT NOT NULL, emoji TEXT NOT NULL,
+    qtd INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ano, mes, pessoa, emoji)
 );
 CREATE TABLE IF NOT EXISTS envios (
     ano INTEGER NOT NULL, mes INTEGER NOT NULL, enviado_em TEXT NOT NULL, PRIMARY KEY (ano, mes)
 );
-CREATE INDEX IF NOT EXISTS recados_mes ON recados (ano, mes);
 """
 
 
@@ -116,16 +115,20 @@ class Banco:
     def marcar_envio(self, ano: int, mes: int) -> None:
         self._exec("INSERT INTO envios (ano, mes, enviado_em) VALUES (%s,%s,%s)", (ano, mes, _agora()))
 
-    # ---- recados ----
-    def adicionar_recado(self, ano: int, mes: int, pessoa: str, autor: str, texto: str) -> None:
-        self._exec("INSERT INTO recados (ano, mes, pessoa, autor, texto, criado_em) VALUES (%s,%s,%s,%s,%s,%s)",
-                   (ano, mes, pessoa, autor, texto, _agora()))
+    # ---- reações (emojis) ----
+    def reagir(self, ano: int, mes: int, pessoa: str, emoji: str) -> None:
+        self._exec(
+            "INSERT INTO reacoes (ano, mes, pessoa, emoji, qtd) VALUES (%s,%s,%s,%s,1) "
+            "ON CONFLICT (ano, mes, pessoa, emoji) DO UPDATE SET qtd = reacoes.qtd + 1",
+            (ano, mes, pessoa, emoji),
+        )
 
-    def recados(self, ano: int, mes: int) -> list[dict]:
-        return self._exec("SELECT * FROM recados WHERE ano=%s AND mes=%s ORDER BY id", (ano, mes), "all")
-
-    def apagar_recado(self, id_: int) -> None:
-        self._exec("DELETE FROM recados WHERE id=%s", (id_,))
+    def reacoes(self, ano: int, mes: int) -> dict[str, dict[str, int]]:
+        """{pessoa: {emoji: quantidade}}"""
+        resultado: dict[str, dict[str, int]] = {}
+        for r in self._exec("SELECT pessoa, emoji, qtd FROM reacoes WHERE ano=%s AND mes=%s", (ano, mes), "all"):
+            resultado.setdefault(r["pessoa"], {})[r["emoji"]] = r["qtd"]
+        return resultado
 
 
 def pessoas_para_pdf(pessoas: list[dict], mes: int) -> list[Funcionario]:

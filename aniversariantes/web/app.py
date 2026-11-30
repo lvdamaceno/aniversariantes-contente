@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import random
+import re
 import secrets
 import tempfile
 import threading
@@ -173,38 +175,45 @@ def saude():
     return {"ok": True}
 
 
+EMOJIS = ["🎉", "🥳", "🎂", "🎈", "🎁", "👏", "❤️", "🥂"]
+MAX_NA_PILHA = 160  # emojis desenhados dentro do card (o contador mostra o total)
+
+
+def pilha(pessoa: str, contagens: dict[str, int]) -> list[str]:
+    todos = [e for e, n in contagens.items() for _ in range(n)]
+    if len(todos) > MAX_NA_PILHA:  # mantém a proporção entre os emojis
+        todos = [e for e, n in contagens.items() for _ in range(max(1, round(n * MAX_NA_PILHA / len(todos))))]
+    random.Random(pessoa).shuffle(todos)
+    return todos[:MAX_NA_PILHA]
+
+
 @app.get("/m/{token}")
-def mural(request: Request, token: str, ok: int = 0):
+def mural(request: Request, token: str):
     m = banco().mes_por_token(token)
     if not m:
         raise HTTPException(404, "Mural não encontrado")
-    recados: dict[str, list] = defaultdict(list)
-    for r in banco().recados(m["ano"], m["mes"]):
-        recados[r["pessoa"]].append(r)
+    reacoes = banco().reacoes(m["ano"], m["mes"])
     return templates.TemplateResponse(
         request, "mural.html",
-        {"m": m, "recados": recados, "empresa": env("NOME_EMPRESA", "Casa Contente"),
+        {"m": m, "emojis": EMOJIS, "reacoes": reacoes,
+         "pilhas": {p["pessoa"]: pilha(p["pessoa"], reacoes.get(p["pessoa"], {})) for p in m["pessoas"]},
+         "empresa": env("NOME_EMPRESA", "Casa Contente"),
          "fotos": mostrar_fotos(), "mes_nome": MESES[m["mes"] - 1], "mes_curto": MESES[m["mes"] - 1][:3].lower(),
-         "hoje": datetime.now(ZoneInfo(env("TZ_EMPRESA", "America/Sao_Paulo"))), "enviado": bool(ok)},
+         "hoje": datetime.now(ZoneInfo(env("TZ_EMPRESA", "America/Sao_Paulo")))},
     )
 
 
-@app.post("/m/{token}/recado")
-def novo_recado(request: Request, token: str, pessoa: str = Form(...), autor: str = Form(""),
-                texto: str = Form(...), site: str = Form("")):
+@app.post("/m/{token}/reagir")
+def reagir(request: Request, token: str, pessoa: str = Form(...), emoji: str = Form(...)):
     m = banco().mes_por_token(token)
     if not m:
         raise HTTPException(404)
-    texto, autor = texto.strip()[:300], autor.strip()[:60] or "Alguém da equipe"
-    destino = RedirectResponse(f"/m/{token}?ok=1#p-{pessoa}", status_code=303)
-    if site:  # honeypot: bots preenchem
-        return destino
-    if not texto or pessoa not in {p["pessoa"] for p in m["pessoas"]}:
-        raise HTTPException(400, "Recado inválido")
-    if limitado(f"recado:{ip(request)}", 5, 60) or limitado(f"recado-total:{token}", 200, 3600):
-        raise HTTPException(429, "Muitos recados em pouco tempo. Tente de novo em instantes.")
-    banco().adicionar_recado(m["ano"], m["mes"], pessoa, autor, texto)
-    return destino
+    if emoji not in EMOJIS or pessoa not in {p["pessoa"] for p in m["pessoas"]}:
+        raise HTTPException(400)
+    if limitado(f"reagir:{ip(request)}", 240, 60) or limitado(f"reagir-total:{token}", 30000, 3600):
+        raise HTTPException(429)
+    banco().reagir(m["ano"], m["mes"], pessoa, emoji)
+    return Response(status_code=204)
 
 
 # ---- RH ----
@@ -221,8 +230,9 @@ def rh(request: Request, ano: int | None = None, mes: int | None = None, aviso: 
         request, "rh.html",
         {"ano": a, "mes": m_, "snap": snap, "meses": banco().meses_disponiveis(),
          "link": url_mural(request, snap["token"]) if snap else None,
-         "recados": banco().recados(a, m_) if snap else [],
-         "nomes": {p["pessoa"]: p["nome"] for p in snap["pessoas"]} if snap else {},
+         "total_reacoes": sum(sum(v.values()) for v in banco().reacoes(a, m_).values()) if snap else 0,
+         "destinatarios": destinatarios_rh(),
+         "flash": request.session.pop("flash", None),
          "atualizando": _atualizando.get((a, m_)), "aviso": aviso},
     )
 
@@ -286,8 +296,44 @@ def novo_link(request: Request, ano: int = Form(...), mes: int = Form(...)):
     return RedirectResponse(f"/rh?ano={ano}&mes={mes}&aviso=link", status_code=303)
 
 
-@app.post("/rh/recado/{id_}/apagar")
-def apagar(request: Request, id_: int, ano: int = Form(...), mes: int = Form(...)):
+def destinatarios_rh() -> list[str]:
+    return [d.strip() for d in env("EMAIL_DESTINATARIOS").split(",") if d.strip()]
+
+
+def _enviar_do_banco(ano: int, mes: int, destinatarios: list[str] | None, teste: bool) -> int:
+    """Envia o e-mail do mês já salvo (sem consultar a Sankhya). Devolve quantos destinatários receberam."""
+    snap = banco().mes(ano, mes)
+    if not snap:
+        raise ValueError("Este mês ainda não foi carregado. Clique em Buscar da Sankhya primeiro.")
+    rodar_mensal(ano, mes, aniversariantes=pessoas_para_pdf(snap["pessoas"], mes), destinatarios=destinatarios,
+                 token=snap["token"], assunto_prefixo="[Teste] " if teste else "")
+    return len(destinatarios or destinatarios_rh())
+
+
+@app.post("/rh/enviar-teste")
+def enviar_teste(request: Request, ano: int = Form(...), mes: int = Form(...), email: str = Form(...)):
     exigir_rh(request)
-    banco().apagar_recado(id_)
+    email = email.strip()
+    try:
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise ValueError("E-mail inválido.")
+        _enviar_do_banco(ano, mes, [email], teste=True)
+        request.session["flash"] = f"Teste enviado para {email}."
+    except BaseException as e:  # noqa: BLE001
+        log.exception("Falha no envio de teste")
+        request.session["flash"] = f"Não foi possível enviar: {str(e)[:250]}"
+    return RedirectResponse(f"/rh?ano={ano}&mes={mes}", status_code=303)
+
+
+@app.post("/rh/enviar-agora")
+def enviar_agora(request: Request, ano: int = Form(...), mes: int = Form(...)):
+    exigir_rh(request)
+    try:
+        n = _enviar_do_banco(ano, mes, None, teste=False)
+        if not banco().envio_feito(ano, mes):
+            banco().marcar_envio(ano, mes)  # o agendador do dia 1º não envia de novo
+        request.session["flash"] = f"E-mail enviado para {n} destinatário(s) do RH."
+    except BaseException as e:  # noqa: BLE001
+        log.exception("Falha no envio manual")
+        request.session["flash"] = f"Não foi possível enviar: {str(e)[:250]}"
     return RedirectResponse(f"/rh?ano={ano}&mes={mes}", status_code=303)

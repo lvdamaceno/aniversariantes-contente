@@ -20,12 +20,14 @@ def rodar_mensal(
     destinatarios: list[str] | None = None,
     enviar: bool = True,
     banco: Banco | None = None,
+    token: str | None = None,
+    assunto_prefixo: str = "",
 ) -> None:
-    """destinatarios=None usa EMAIL_DESTINATARIOS. Sem banco, não grava o mês nem põe o link no e-mail."""
+    """destinatarios=None usa EMAIL_DESTINATARIOS. Com banco, grava o mês e usa o link dele no e-mail;
+    sem banco, só põe o link se `token` for informado."""
     if aniversariantes is None:
         aniversariantes = coletar(mes)
 
-    token = None
     if banco:
         token = banco.salvar_mes(ano, mes, aniversariantes)
         log.info("Mês salvo no banco")
@@ -56,7 +58,7 @@ def rodar_mensal(
         remetente=env("EMAIL_REMETENTE", obrigatorio=True),
         configuration_set=env("SES_CONFIGURATION_SET") or None,
         destinatarios=destinatarios,
-        assunto=f"Aniversariantes do mês de {mes_txt}",
+        assunto=f"{assunto_prefixo}Aniversariantes do mês de {mes_txt}",
         corpo_texto="\n\n".join(paragrafos),
         corpo_html="".join(f"<p>{p}</p>" for p in paragrafos),
         anexo=pdf,

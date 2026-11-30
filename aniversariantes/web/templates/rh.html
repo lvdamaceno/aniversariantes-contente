@@ -9,15 +9,11 @@
   .painel .detalhe { margin:0 0 14px; color:var(--suave); }
   .acoes { display:flex; flex-wrap:wrap; gap:10px; }
   .link { display:flex; gap:8px; flex-wrap:wrap; } .link input { flex:1; min-width:220px; }
-  .recado { display:flex; gap:12px; justify-content:space-between; align-items:flex-start; padding:12px 0; border-top:2px dashed var(--borda); }
-  .recado:first-of-type { border-top:0; }
-  .recado b { font-family:"Fredoka",sans-serif; color:var(--verm-esc); font-weight:600; }
-  .recado .texto { overflow-wrap:anywhere; }
   .aviso { background:var(--amar-claro); border-radius:16px; padding:10px 16px; margin-bottom:16px; font-weight:600; }
 </style>
 {% endblock %}
 {% block corpo %}
-{% set compacto = True %}{% set titulo_h1 = "Aniversariantes" %}{% set subtitulo = "Baixe o PDF, compartilhe o mural e cuide dos recados." %}
+{% set compacto = True %}{% set titulo_h1 = "Aniversariantes" %}{% set subtitulo = "Baixe o PDF, compartilhe o mural e mande o e-mail do mês." %}
 {% include "_topo.html" %}
 <main>
   <div class="topo-acoes">
@@ -30,6 +26,7 @@
     <form method="post" action="/rh/sair"><button class="btn sec peq">Sair</button></form>
   </div>
 
+  {% if flash %}<div class="aviso" role="status">{{ flash }}</div>{% endif %}
   {% if aviso == "link" %}<div class="aviso">Novo link gerado. O link antigo deixou de funcionar.</div>{% endif %}
   {% if atualizando == "buscando" %}
     <div class="aviso">Buscando na Sankhya… pode levar até um minuto. <a href="/rh?ano={{ ano }}&mes={{ mes }}">Atualizar página</a></div>
@@ -39,7 +36,7 @@
   <div class="painel">
     <h2>{{ MESES[mes-1] }} de {{ ano }}</h2>
     {% if snap %}
-      <p class="detalhe">{{ snap.pessoas|length }} aniversariante(s) · atualizado em {{ snap.atualizado_em[:16].replace('T',' ') }} UTC</p>
+      <p class="detalhe">{{ snap.pessoas|length }} aniversariante(s) · {{ total_reacoes }} emoji(s) no mural · atualizado em {{ snap.atualizado_em[:16].replace('T',' ') }} UTC</p>
       <div class="acoes">
         <a class="btn" href="/rh/pdf/{{ ano }}/{{ mes }}">⬇ Baixar PDF</a>
         <form method="post" action="/rh/atualizar"><input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}"><button class="btn sec">↻ Atualizar da Sankhya</button></form>
@@ -53,7 +50,7 @@
   {% if snap %}
   <div class="painel">
     <h2>Link do mural</h2>
-    <p class="detalhe">Quem receber este link vê os aniversariantes e pode deixar recados.</p>
+    <p class="detalhe">Quem receber este link vê os aniversariantes e manda parabéns com emojis.</p>
     <div class="link">
       <input id="lnk" readonly value="{{ link }}" onfocus="this.select()" aria-label="Link do mural">
       <button class="btn amarelo" type="button" onclick="navigator.clipboard.writeText(lnk.value).then(()=>this.textContent='Copiado! ✓')">Copiar link</button>
@@ -66,18 +63,19 @@
   </div>
 
   <div class="painel">
-    <h2>Recados ({{ recados|length }})</h2>
-    {% if recados %}
-      {% for r in recados %}
-      <div class="recado">
-        <div class="texto"><b>{{ r.autor }}</b> para {{ nomes.get(r.pessoa, '?') }}<br>{{ r.texto }}</div>
-        <form method="post" action="/rh/recado/{{ r.id }}/apagar" onsubmit="return confirm('Apagar este recado?')">
-          <input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}">
-          <button class="btn sec peq">Apagar</button>
-        </form>
-      </div>
-      {% endfor %}
-    {% else %}<p class="detalhe" style="margin:0">Ainda não há recados. Compartilhe o link do mural para começar.</p>{% endif %}
+    <h2>E-mail do mês</h2>
+    <p class="detalhe">Envia o PDF de {{ MESES[mes-1] }} com o link do mural, usando os dados já carregados.</p>
+    <form method="post" action="/rh/enviar-teste" class="link">
+      <input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}">
+      <input type="email" name="email" required placeholder="seu@email.com.br" aria-label="E-mail para o teste">
+      <button class="btn amarelo" type="submit">Enviar teste</button>
+    </form>
+    <form method="post" action="/rh/enviar-agora" style="margin-top:12px"
+          onsubmit="return confirm('Enviar agora para o RH ({{ destinatarios|length }} destinatário(s))? O envio automático do dia 1º deste mês não acontece de novo.')">
+      <input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}">
+      <button class="btn sec peq">Enviar agora para o RH</button>
+      <p class="detalhe" style="margin:8px 0 0;font-size:13px">{{ destinatarios|join(", ") if destinatarios else "Nenhum destinatário configurado (EMAIL_DESTINATARIOS)." }}</p>
+    </form>
   </div>
   {% endif %}
 </main>
