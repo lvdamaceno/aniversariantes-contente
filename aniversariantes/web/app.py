@@ -123,13 +123,18 @@ def raiz():
     return RedirectResponse("/rh")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return RedirectResponse("/static/favicon-32.png", status_code=301)
+
+
 @app.get("/healthz")
 def saude():
     return {"ok": True}
 
 
 @app.get("/m/{token}")
-def mural(request: Request, token: str):
+def mural(request: Request, token: str, ok: int = 0):
     m = banco().mes_por_token(token)
     if not m:
         raise HTTPException(404, "Mural não encontrado")
@@ -139,7 +144,8 @@ def mural(request: Request, token: str):
     return templates.TemplateResponse(
         request, "mural.html",
         {"m": m, "recados": recados, "empresa": env("NOME_EMPRESA", "Casa Contente"),
-         "fotos": mostrar_fotos(), "mes_nome": MESES[m["mes"] - 1]},
+         "fotos": mostrar_fotos(), "mes_nome": MESES[m["mes"] - 1], "mes_curto": MESES[m["mes"] - 1][:3].lower(),
+         "hoje": datetime.now(ZoneInfo(env("TZ_EMPRESA", "America/Sao_Paulo"))), "enviado": bool(ok)},
     )
 
 
@@ -150,7 +156,7 @@ def novo_recado(request: Request, token: str, pessoa: str = Form(...), autor: st
     if not m:
         raise HTTPException(404)
     texto, autor = texto.strip()[:300], autor.strip()[:60] or "Alguém da equipe"
-    destino = RedirectResponse(f"/m/{token}#p-{pessoa}", status_code=303)
+    destino = RedirectResponse(f"/m/{token}?ok=1#p-{pessoa}", status_code=303)
     if site:  # honeypot: bots preenchem
         return destino
     if not texto or pessoa not in {p["pessoa"] for p in m["pessoas"]}:

@@ -1,11 +1,19 @@
 {% extends "base.html" %}
-{% block titulo %}RH{% endblock %}
+{% block titulo %}Entrar{% endblock %}
+{% block estilo %}
+<style>
+  .entrar { max-width:380px; margin:-8px auto 0; background:#fff; border:3px solid var(--borda); border-radius:24px; padding:24px; display:grid; gap:12px; }
+  .erro { color:var(--verm); margin:0; font-weight:600; }
+</style>
+{% endblock %}
 {% block corpo %}
-<header class="topo"><img src="/static/logo.svg" alt="Casa Contente"><h1>Área do <em>RH</em></h1></header>
-<main style="max-width:380px">
-  <form method="post" action="/rh/login" style="display:grid;gap:12px">
-    {% if erro %}<p style="color:var(--verm);margin:0">Senha incorreta.</p>{% endif %}
-    <input type="password" name="senha" placeholder="Senha" required autofocus autocomplete="current-password">
+{% set compacto = True %}{% set titulo_h1 = "Aniversariantes" %}{% set subtitulo = "Entre para baixar o PDF e compartilhar o mural." %}
+{% include "_topo.html" %}
+<main>
+  <form class="entrar" method="post" action="/rh/login">
+    {% if erro %}<p class="erro" role="alert">Senha incorreta. Tente de novo.</p>{% endif %}
+    <label for="senha" class="fredoka">Senha</label>
+    <input id="senha" type="password" name="senha" required autofocus autocomplete="current-password">
     <button class="btn" type="submit">Entrar</button>
   </form>
 </main>

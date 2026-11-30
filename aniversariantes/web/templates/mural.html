@@ -2,71 +2,83 @@
 {% block titulo %}Aniversariantes de {{ mes_nome }}{% endblock %}
 {% block estilo %}
 <style>
-  .grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:18px; }
-  .card { background:var(--card); border:2px solid var(--borda); border-radius:20px; padding:16px; position:relative; }
-  .card:nth-child(odd) { border-top:6px solid var(--verm); }
-  .card:nth-child(even) { border-top:6px solid var(--amar); }
-  .id { display:flex; gap:14px; align-items:center; }
-  .avatar { width:64px; height:64px; border-radius:50%; flex:none; overflow:hidden; display:grid; place-items:center; background:var(--amar); color:#3c3c3a; font:600 22px "Fredoka",sans-serif; }
+  .grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:26px 22px; margin-top:8px; align-items:start; }
+  .card { background:#fff; border-radius:26px; padding:20px 20px 18px; box-shadow:0 2px 0 var(--borda), 0 14px 30px -18px rgba(120,70,0,.35); border:2px solid var(--borda); display:flex; flex-direction:column; }
+  .card.hoje { border-color:var(--amar); box-shadow:0 0 0 4px var(--amar-claro), 0 14px 30px -18px rgba(120,70,0,.35); }
+  .rosto { position:relative; width:96px; height:96px; margin:0 0 16px; }
+  .avatar { width:96px; height:96px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--amar); color:var(--grafite); font:600 32px "Fredoka",sans-serif; border:4px solid var(--c); }
   .avatar img { width:100%; height:100%; object-fit:cover; }
-  .nome { font:600 19px "Fredoka",sans-serif; }
-  .empresa { font-size:13px; opacity:.75; }
-  .data { color:var(--verm); font:600 16px "Fredoka",sans-serif; }
-  .recados { margin:14px 0 0; padding:0; list-style:none; display:grid; gap:8px; }
-  .recados li { background:var(--creme); border-radius:12px 12px 12px 2px; padding:8px 12px; font-size:14px; overflow-wrap:anywhere; }
-  .recados b { display:block; font-size:12px; color:var(--verm); }
-  details { margin-top:12px; }
-  summary { list-style:none; display:inline-block; }
-  summary::-webkit-details-marker { display:none; }
-  form.rec { display:grid; gap:8px; margin-top:10px; }
-  .vazio { text-align:center; padding:40px 0; font-size:18px; }
-  .msg { text-align:center; margin-top:36px; }
-  .msg h2 { color:var(--verm); margin:0 0 4px; }
+  .balao { position:absolute; right:-42px; bottom:-8px; width:62px; height:68px; border-radius:50% 50% 48% 48%; background:var(--c); color:var(--tc); display:grid; place-content:center; text-align:center; line-height:1; box-shadow:inset -5px -6px 0 rgba(0,0,0,.12); transform:rotate(7deg); }
+  .balao::after { content:""; position:absolute; left:50%; bottom:-7px; margin-left:-5px; border:5px solid transparent; border-top:0; border-bottom:8px solid var(--c); transform:rotate(180deg); }
+  .balao b { font:700 26px "Fredoka",sans-serif; } .balao small { font:600 12px "Fredoka",sans-serif; opacity:.9; }
+  .c0 { --c:var(--verm); --tc:#fff; } .c1 { --c:var(--amar); --tc:var(--grafite); }
+  .nome { font-weight:600; font-size:22px; line-height:1.15; margin-top:4px; overflow-wrap:anywhere; }
+  .empresa { font-size:14px; color:var(--suave); margin-top:2px; }
+  .etiqueta { align-self:flex-start; margin-top:10px; background:var(--amar); color:var(--grafite); font:600 14px "Fredoka",sans-serif; border-radius:999px; padding:3px 12px; }
+  .recados { margin:16px 0 0; padding:0; list-style:none; display:grid; gap:10px; }
+  .recados li { padding:10px 14px 12px; font-size:14.5px; overflow-wrap:anywhere; box-shadow:0 5px 8px -6px rgba(0,0,0,.35); border-radius:4px 4px 14px 4px; background:var(--amar-claro); }
+  .recados li:nth-child(3n+2) { background:var(--rosa); transform:rotate(-1.2deg); }
+  .recados li:nth-child(3n+3) { background:#e6f3dc; transform:rotate(.9deg); }
+  .recados li:nth-child(3n+1) { transform:rotate(.5deg); }
+  .recados b { display:block; font:600 14px "Fredoka",sans-serif; color:var(--verm-esc); margin-bottom:1px; }
+  .acao { margin-top:auto; padding-top:16px; }
+  details > summary { list-style:none; cursor:pointer; }
+  details > summary::-webkit-details-marker { display:none; }
+  details[open] > summary { display:none; }
+  form.rec { display:grid; gap:8px; }
+  form.rec .linha { display:flex; gap:8px; align-items:center; }
+  .vazio { text-align:center; padding:48px 0; font:500 20px "Fredoka",sans-serif; }
+  .recado-ok { text-align:center; background:var(--amar-claro); border-radius:16px; padding:10px 16px; margin:0 auto 22px; max-width:520px; font-weight:600; }
+  .parabens { margin-top:48px; background:var(--amar); border-radius:30px; padding:34px 24px; text-align:center; box-shadow:0 5px 0 #d99a00; }
+  .parabens h2 { font-size:clamp(26px,5vw,36px); }
+  .parabens p { margin:8px auto 0; max-width:30em; font-size:17px; }
 </style>
 {% endblock %}
 {% block corpo %}
-<header class="topo">
-  <img src="/static/logo.svg" alt="{{ empresa }}">
-  <h1>Aniversariantes de <em>{{ mes_nome }}</em> 🎉</h1>
-</header>
+{% set titulo_h1 = "Aniversariantes de " ~ mes_nome %}
+{% set subtitulo = (m.pessoas|length ~ (" pessoa faz" if m.pessoas|length == 1 else " pessoas fazem") ~ " aniversário neste mês. Deixe um recado de parabéns!") if m.pessoas else "" %}
+{% include "_topo.html" %}
 <main>
+{% if enviado %}<p class="recado-ok" role="status">Recado enviado! 🎉</p>{% endif %}
 {% if m.pessoas %}
 <div class="grade">
 {% for p in m.pessoas %}
-  <section class="card" id="p-{{ p.pessoa }}">
-    <div class="id">
-      {% if fotos %}<div class="avatar">{% if p.foto %}<img src="{{ p.foto }}" alt="">{% else %}{{ p.nome.split()|map('first')|join('')|upper|truncate(2, True, '') }}{% endif %}</div>{% endif %}
-      <div>
-        <div class="nome">{{ p.nome }}</div>
-        {% if p.empresa %}<div class="empresa">{{ p.empresa }}</div>{% endif %}
-        <div class="data">{{ "%02d"|format(p.dia) }}/{{ "%02d"|format(m.mes) }}</div>
-      </div>
+  {% set eh_hoje = (m.ano == hoje.year and m.mes == hoje.month and p.dia == hoje.day) %}
+  <section class="card c{{ loop.index0 % 2 }}{{ ' hoje' if eh_hoje }}" id="p-{{ p.pessoa }}">
+    <div class="rosto">
+      {% if fotos %}<div class="avatar">{% if p.foto %}<img src="{{ p.foto }}" alt="">{% else %}{% set pt = p.nome.split() %}{{ (pt[0][0] ~ (pt[-1][0] if pt|length > 1 else ''))|upper }}{% endif %}</div>{% endif %}
+      <div class="balao" aria-label="Dia {{ p.dia }} do mês {{ m.mes }}"><b>{{ p.dia }}</b><small>{{ mes_curto }}</small></div>
     </div>
+    <h2 class="nome">{{ p.nome }}</h2>
+    {% if p.empresa %}<div class="empresa">{{ p.empresa }}</div>{% endif %}
+    {% if eh_hoje %}<div class="etiqueta">É hoje! 🎉</div>{% endif %}
     {% set rs = recados.get(p.pessoa, []) %}
     {% if rs %}
     <ul class="recados">
       {% for r in rs %}<li><b>{{ r.autor }}</b>{{ r.texto }}</li>{% endfor %}
     </ul>
     {% endif %}
-    <details>
-      <summary class="btn sec peq">💌 Deixar recado</summary>
-      <form class="rec" method="post" action="/m/{{ m.token }}/recado">
-        <input type="hidden" name="pessoa" value="{{ p.pessoa }}">
-        <input class="oculto" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <input name="autor" maxlength="60" placeholder="Seu nome (opcional)" autocomplete="name">
-        <textarea name="texto" rows="3" maxlength="300" required placeholder="Escreva seus parabéns..."></textarea>
-        <button class="btn peq" type="submit">Enviar</button>
-      </form>
-    </details>
+    <div class="acao">
+      <details>
+        <summary class="btn amarelo peq">💌 Deixar recado</summary>
+        <form class="rec" method="post" action="/m/{{ m.token }}/recado">
+          <input type="hidden" name="pessoa" value="{{ p.pessoa }}">
+          <input class="oculto" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <input name="autor" maxlength="60" placeholder="Seu nome (opcional)" autocomplete="name" aria-label="Seu nome">
+          <textarea name="texto" rows="3" maxlength="300" required placeholder="Escreva seu parabéns para {{ p.nome.split()[0] }}…" aria-label="Recado"></textarea>
+          <div class="linha"><button class="btn peq" type="submit">Enviar recado</button></div>
+        </form>
+      </details>
+    </div>
   </section>
 {% endfor %}
 </div>
-<div class="msg">
-  <h2>Parabéns e muitas felicidades!</h2>
+<div class="parabens">
+  <h2>Parabéns e muitas felicidades! 🎂</h2>
   <p>Que suas vidas sejam sempre repletas de saúde, recheadas de paz, cobertas de amor e realizações maravilhosas.</p>
 </div>
 {% else %}
-<p class="vazio">Nenhum aniversariante neste mês.</p>
+<p class="vazio">Ninguém faz aniversário em {{ mes_nome|lower }}. 🎈</p>
 {% endif %}
 </main>
 {% endblock %}

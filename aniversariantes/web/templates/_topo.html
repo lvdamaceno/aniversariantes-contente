@@ -1,0 +1,38 @@
+<header class="hero{{ ' compacto' if compacto }}">
+  <svg class="confete" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <pattern id="cf" width="260" height="190" patternUnits="userSpaceOnUse">
+        <rect x="22" y="40" width="9" height="9" rx="2" fill="#fdb917" transform="rotate(25 26 44)"/>
+        <circle cx="88" cy="22" r="4" fill="#fff"/>
+        <rect x="140" y="62" width="12" height="5" rx="2.500" fill="#fff" transform="rotate(-30 146 64)"/>
+        <circle cx="214" cy="40" r="5" fill="#fdb917"/>
+        <rect x="52" y="118" width="12" height="5" rx="2.500" fill="#fdb917" transform="rotate(40 58 120)"/>
+        <circle cx="120" cy="140" r="4" fill="#fff"/>
+        <rect x="198" y="128" width="9" height="9" rx="2" fill="#fff" transform="rotate(-15 202 132)"/>
+        <circle cx="12" cy="168" r="3.500" fill="#fdb917"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#cf)"/>
+  </svg>
+  <svg class="bandeirinhas" aria-hidden="true" preserveAspectRatio="xMidYMin slice" viewBox="0 0 1200 64">
+    <defs>
+      <pattern id="bd" width="320" height="64" patternUnits="userSpaceOnUse">
+        <path d="M-10 6 Q 40 30 80 8 T 170 8 T 260 8 T 330 6" fill="none" stroke="#fff" stroke-width="2" opacity=".85"/>
+        <path d="M6 12 L 40 12 L 23 52 Z" fill="#fdb917"/>
+        <path d="M86 14 L 120 14 L 103 52 Z" fill="#fff"/>
+        <path d="M166 14 L 200 14 L 183 52 Z" fill="#ffb3ad"/>
+        <path d="M246 14 L 280 14 L 263 52 Z" fill="#fdb917"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#bd)"/>
+  </svg>
+  <div class="conteudo">
+    <span class="selo"><img src="/static/logo.svg" alt="Casa Contente"></span>
+    <h1>{{ titulo_h1 }}</h1>
+    {% if subtitulo %}<p>{{ subtitulo }}</p>{% endif %}
+  </div>
+  <svg class="festao" aria-hidden="true">
+    <defs><pattern id="fe" width="44" height="26" patternUnits="userSpaceOnUse"><circle cx="22" cy="26" r="22" fill="#fff6e4"/></pattern></defs>
+    <rect width="100%" height="26" fill="url(#fe)"/>
+  </svg>
+</header>
