@@ -176,7 +176,7 @@ def saude():
 
 
 EMOJIS = ["🎉", "🥳", "🎂", "🎈", "🎁", "👏", "❤️", "🥂"]
-MAX_NA_PILHA = 160  # emojis desenhados dentro do card (o contador mostra o total)
+MAX_NA_PILHA = 70  # emojis desenhados no monte do card (o contador do botão mostra o total)
 
 
 def pilha(pessoa: str, contagens: dict[str, int]) -> list[str]:
