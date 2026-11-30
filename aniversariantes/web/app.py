@@ -23,7 +23,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from ..coleta import RAIZ, coletar, env, mostrar_fotos
 from ..db import Banco, pessoas_para_pdf
 from ..job import rodar_mensal
-from ..pdf import MESES, gerar_pdf
+from ..pdf import MESES, gerar_pdf, nome_curto
 
 load_dotenv(RAIZ / ".env")
 log = logging.getLogger("aniversariantes.web")
@@ -48,6 +48,7 @@ app.mount("/static/fonts", StaticFiles(directory=RAIZ / "templates" / "fonts"), 
 app.mount("/static", StaticFiles(directory=RAIZ / "templates"), name="static")
 templates = Jinja2Templates(directory=QUI / "templates")
 templates.env.globals["MESES"] = MESES
+templates.env.filters["curto"] = nome_curto
 _banco: Banco | None = None
 
 

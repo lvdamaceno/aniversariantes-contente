@@ -15,10 +15,17 @@ MESES = [
 ]
 
 
+def nome_curto(nome: str) -> str:
+    """Primeiro e último nome (ex.: 'Heitor dos Santos Pereira' -> 'Heitor Pereira')."""
+    partes = nome.split()
+    return partes[0] if len(partes) < 2 else f"{partes[0]} {partes[-1]}"
+
+
 def gerar_pdf(
     aniversariantes: list[Funcionario], ano: int, mes: int, destino: Path, empresa: str, mostrar_fotos: bool = True
 ) -> Path:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
+    env.filters["curto"] = nome_curto
     tpl = env.get_template("aniversariantes.html")
 
     itens = []

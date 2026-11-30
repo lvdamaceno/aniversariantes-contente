@@ -138,8 +138,7 @@
     <div class="avatar">{% if item.f.foto %}<img src="{{ item.f.foto }}" alt="">{% else %}{{ item.f.iniciais }}{% endif %}</div>
     {% endif %}
     <div class="info">
-      <div class="nome">{{ item.f.nome }}</div>
-      {% if item.f.empresa %}<div class="empresa">{{ item.f.empresa }}</div>{% endif %}
+      <div class="nome">{{ item.f.nome|curto }}</div>
       <div class="data">{{ item.data }}</div>
     </div>
   </div>

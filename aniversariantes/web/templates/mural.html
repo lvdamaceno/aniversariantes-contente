@@ -49,8 +49,7 @@
       {% if fotos %}<div class="avatar">{% if p.foto %}<img src="{{ p.foto }}" alt="">{% else %}{% set pt = p.nome.split() %}{{ (pt[0][0] ~ (pt[-1][0] if pt|length > 1 else ''))|upper }}{% endif %}</div>{% endif %}
       <div class="balao" aria-label="Dia {{ p.dia }} do mês {{ m.mes }}"><b>{{ p.dia }}</b><small>{{ mes_curto }}</small></div>
     </div>
-    <h2 class="nome">{{ p.nome }}</h2>
-    {% if p.empresa %}<div class="empresa">{{ p.empresa }}</div>{% endif %}
+    <h2 class="nome">{{ p.nome|curto }}</h2>
     {% if eh_hoje %}<div class="etiqueta">É hoje! 🎉</div>{% endif %}
     {% set rs = recados.get(p.pessoa, []) %}
     {% if rs %}
