@@ -8,7 +8,7 @@
   @media (min-width:600px) { .grade { grid-template-columns:repeat(2,1fr); } }
   @media (min-width:900px) { .grade { grid-template-columns:repeat(3,1fr); gap:26px 22px; } }
   @media (min-width:1180px) { .grade { grid-template-columns:repeat(4,1fr); } }
-  .card { background:#fff; border-radius:26px; padding:26px 18px 72px; position:relative; box-shadow:0 2px 0 var(--borda), 0 14px 30px -18px rgba(120,70,0,.35); border:2px solid var(--borda); display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .card { background:#fff; border-radius:26px; padding:58px 16px 78px; position:relative; box-shadow:0 2px 0 var(--borda), 0 14px 30px -18px rgba(120,70,0,.35); border:2px solid var(--borda); display:flex; flex-direction:column; align-items:center; text-align:center; }
   .card.hoje { border-color:var(--amar); box-shadow:0 0 0 4px var(--amar-claro), 0 14px 30px -18px rgba(120,70,0,.35); }
   .rosto { position:relative; width:96px; height:96px; margin:0 auto 18px; }
   .avatar { width:96px; height:96px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--amar); color:var(--grafite); font:600 32px "Fredoka",sans-serif; border:4px solid var(--c); }
@@ -19,15 +19,18 @@
   .c0 { --c:var(--verm); --tc:#fff; } .c1 { --c:var(--amar); --tc:var(--grafite); }
   .nome { font-weight:600; font-size:22px; line-height:1.15; margin-top:4px; overflow-wrap:anywhere; }
   .etiqueta { margin-top:10px; background:var(--amar); color:var(--grafite); font:600 14px "Fredoka",sans-serif; border-radius:999px; padding:3px 12px; }
-  .reacoes { display:grid; grid-template-columns:repeat(4,44px); justify-content:center; gap:8px; margin-top:16px; }
-  .reacoes button { position:relative; width:44px; height:44px; border-radius:50%; border:2px solid var(--borda); background:#fff; font-size:22px; line-height:1; cursor:pointer; padding:0; transition:transform .1s, background .1s; user-select:none; }
-  .reacoes button:hover { background:var(--amar-claro); }
-  .reacoes button:active { transform:scale(.86); }
+  .dica { margin-top:14px; max-width:15em; font:500 13px/1.35 "Manrope",sans-serif; color:var(--suave); }
+  .total { margin-top:2px; font:500 14px "Manrope",sans-serif; color:var(--suave); }
+  .reacoes { display:grid; grid-template-columns:repeat(4,52px); justify-content:center; gap:8px; margin-top:16px; }
+  .reacoes button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:52px; height:60px; border:0; border-radius:18px; background:var(--creme); font-size:25px; line-height:1; cursor:pointer; padding:0; transition:transform .12s, background .12s, box-shadow .12s; user-select:none; }
+  .reacoes button:hover { background:var(--amar-claro); box-shadow:0 6px 12px -8px rgba(160,90,0,.6); transform:translateY(-2px); }
+  .reacoes button:active { transform:scale(.9); }
   .reacoes button:focus-visible { outline:3px solid var(--amar); outline-offset:2px; }
-  .reacoes small { position:absolute; top:-7px; right:-7px; min-width:20px; padding:1px 5px; border-radius:999px; background:var(--verm); color:#fff; font:600 11px "Fredoka",sans-serif; line-height:16px; }
-  .reacoes small:empty { display:none; }
+  .reacoes small { display:block; height:13px; font:600 11px/13px "Fredoka",sans-serif; color:var(--suave); }
   .fundo { position:absolute; inset:0; z-index:2; border-radius:inherit; overflow:hidden; pointer-events:none; }
-  .fundo span { position:absolute; font-size:22px; line-height:1; will-change:transform; }
+  .fundo span { position:absolute; line-height:1; animation:flutua var(--d,5s) ease-in-out var(--a,0s) infinite; }
+  @keyframes flutua { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-5px) } }
+  @media (prefers-reduced-motion:reduce) { .fundo span { animation:none } }
   .chuva { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:60; }
   .chuva span { position:absolute; line-height:1; will-change:transform, opacity; }
   .vazio { text-align:center; padding:48px 0; font:500 20px "Fredoka",sans-serif; }
@@ -47,16 +50,19 @@
   {% set eh_hoje = (m.ano == hoje.year and m.mes == hoje.month and p.dia == hoje.day) %}
   <section class="card c{{ loop.index0 % 2 }}{{ ' hoje' if eh_hoje }}" id="p-{{ p.pessoa }}" data-pessoa="{{ p.pessoa }}">
     <div class="fundo" data-lista='{{ pilhas[p.pessoa]|tojson }}' aria-hidden="true"></div>
+    {% set rc = reacoes.get(p.pessoa, {}) %}
     <div class="rosto">
       {% if fotos %}<div class="avatar">{% if p.foto %}<img src="{{ p.foto }}" alt="">{% else %}{% set pt = p.nome.split() %}{{ (pt[0][0] ~ (pt[-1][0] if pt|length > 1 else ''))|upper }}{% endif %}</div>{% endif %}
       <div class="balao" aria-label="Dia {{ p.dia }} do mês {{ m.mes }}"><b>{{ p.dia }}</b><small>{{ mes_curto }}</small></div>
     </div>
     <h2 class="nome">{{ p.nome|curto }}</h2>
+    {% set tot = rc.values()|sum %}
+    <div class="total"{{ ' hidden' if not tot }}>{{ tot }} parabéns</div>
     {% if eh_hoje %}<div class="etiqueta">É hoje! 🎉</div>{% endif %}
-    {% set rc = reacoes.get(p.pessoa, {}) %}
     <div class="reacoes" role="group" aria-label="Mandar parabéns para {{ p.nome.split()[0] }}">
       {% for e in emojis %}<button type="button" data-emoji="{{ e }}" aria-label="Enviar {{ e }}">{{ e }}<small>{{ rc.get(e, '') }}</small></button>{% endfor %}
     </div>
+    <p class="dica"{{ ' hidden' if tot }}>Toque num emoji para mandar um parabéns</p>
   </section>
 {% endfor %}
 </div>
@@ -72,7 +78,7 @@
 (() => {
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const rand = (a, b) => a + Math.random() * (b - a);
-  const MAX = 220;
+  const MAX = 30;
   const camada = document.body.appendChild(Object.assign(document.createElement("div"), { className: "chuva", ariaHidden: "true" }));
   let recentes = [];
 
@@ -98,11 +104,12 @@
     }
   }
 
-  // Fundo do card: os emojis ocupam só o espaço livre ao redor da foto, do balão, do nome e dos botões.
-  // O espaço é medido na tela (grade de células fora das "zonas protegidas"); o fundo enche de baixo para cima.
+  // Fundo do card: emojis espalhados no espaço livre, sem encostar uns nos outros nem na foto, no balão,
+  // no nome e nos botões. Cada novo emoji vai para o ponto mais "folgado" (melhor de vários sorteios),
+  // então a composição fica arejada e uniforme. Quando não cabe mais, o mais antigo sai de cena.
   const semente = (txt) => { let h = 1779033703 ^ txt.length; for (const c of txt) h = Math.imul(h ^ c.charCodeAt(0), 3432918353); return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
-  const PROTEGIDOS = ".rosto, .balao, .nome, .etiqueta, .reacoes";
-  const CEL = 17, BORDA = 6, FOLGA = 15;
+  const PROTEGIDOS = ".rosto, .balao, .nome, .total, .etiqueta, .reacoes, .dica";
+  const TAMANHOS = [18, 21, 24, 27, 30], BORDA = 8, FOLGA = 12;
   class Fundo {
     constructor(card, el, lista) {
       this.card = card; this.el = el; this.lista = lista.slice(0, MAX); this.chave = "";
@@ -116,40 +123,43 @@
     }
     medir() {
       const c = this.card.getBoundingClientRect();
-      const caixas = [...this.card.querySelectorAll(PROTEGIDOS)].map((e) => e.getBoundingClientRect());
-      const cols = Math.floor((c.width - 2 * BORDA) / CEL), linhas = Math.floor((c.height - 2 * BORDA) / CEL);
-      const livres = [];
-      for (let l = 0; l < linhas; l++) for (let k = 0; k < cols; k++) {
-        const x = BORDA + (k + .5) * CEL, y = BORDA + (l + .5) * CEL;
-        const bloqueado = caixas.some((r) => x > r.left - c.left - FOLGA && x < r.right - c.left + FOLGA &&
-                                             y > r.top - c.top - FOLGA && y < r.bottom - c.top + FOLGA);
-        if (!bloqueado) livres.push({ x, y, el: null });
-      }
-      const assinatura = caixas.map((r) => [r.left - c.left, r.top - c.top, r.width, r.height].map(Math.round).join(",")).join(";");
-      return { livres, chave: `${Math.round(c.width)}x${Math.round(c.height)}|${assinatura}`, altura: c.height };
+      const caixas = [...this.card.querySelectorAll(PROTEGIDOS)].filter((e) => !e.hidden).map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x0: r.left - c.left, y0: r.top - c.top, x1: r.right - c.left, y1: r.bottom - c.top };
+      });
+      const assinatura = caixas.map((r) => [r.x0, r.y0, r.x1, r.y1].map(Math.round).join(",")).join(";");
+      return { W: c.width, H: c.height, caixas, chave: `${Math.round(c.width)}x${Math.round(c.height)}|${assinatura}` };
     }
     desenhar() {
       const m = this.medir();
       if (m.chave === this.chave) return;
-      this.chave = m.chave; this.livres = m.livres; this.altura = m.altura; this.rng = semente(this.card.dataset.pessoa);
+      Object.assign(this, m); this.pontos = []; this.rng = semente(this.card.dataset.pessoa);
       this.el.replaceChildren();
       this.lista.forEach((e) => this.colocar(e, this.rng));
     }
+    livre(x, y, r) {
+      if (x < BORDA + r || x > this.W - BORDA - r || y < BORDA + r || y > this.H - BORDA - r) return false;
+      const m = FOLGA + r * .5;
+      return !this.caixas.some((b) => x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m);
+    }
     colocar(emoji, rng = Math.random) {
-      const vazias = this.livres.filter((c) => !c.el);
-      if (!vazias.length) {   // cheio: troca um emoji antigo
-        const alvo = this.livres[Math.floor(rng() * this.livres.length)];
-        if (alvo?.el) { alvo.el.textContent = emoji; return alvo.el; }
-        return null;
+      const tam = TAMANHOS[Math.floor(rng() * TAMANHOS.length)], r = tam * .62;
+      let melhor = null, folga = -Infinity;
+      for (let t = 0; t < 140; t++) {
+        const x = r + BORDA + rng() * (this.W - 2 * (r + BORDA)), y = r + BORDA + rng() * (this.H - 2 * (r + BORDA));
+        if (!this.livre(x, y, r)) continue;
+        const f = this.pontos.reduce((mn, p) => Math.min(mn, Math.hypot(p.x - x, p.y - y) - r - p.r), Infinity);
+        if (f > folga) { folga = f; melhor = { x, y }; }
       }
-      // sorteio com preferência pela parte de baixo do card; vai enchendo para cima
-      const pesos = vazias.map((c) => .08 + Math.pow(c.y / this.altura, 3));
-      let t = rng() * pesos.reduce((a, b) => a + b, 0), i = 0;
-      while (i < vazias.length - 1 && (t -= pesos[i]) > 0) i++;
-      const cel = vazias[i], el = document.createElement("span");
+      if (!melhor) return null;
+      if (folga < 10 && this.pontos.length) {   // sem espaço: o mais antigo dá lugar ao novo
+        const velho = this.pontos.shift(); velho.el.remove();
+      }
+      const el = document.createElement("span");
       el.textContent = emoji;
-      el.style.cssText = `left:${cel.x - 11 + (rng() - .5) * 6}px;top:${cel.y - 11 + (rng() - .5) * 6}px;rotate:${(rng() - .5) * 40}deg`;
-      this.el.appendChild(el); cel.el = el;
+      el.style.cssText = `left:${melhor.x - tam * .6}px;top:${melhor.y - tam * .6}px;font-size:${tam}px;rotate:${(rng() - .5) * 36}deg;--d:${(3.6 + rng() * 3).toFixed(2)}s;--a:-${(rng() * 6).toFixed(2)}s`;
+      this.el.appendChild(el);
+      this.pontos.push({ x: melhor.x, y: melhor.y, r, el });
       return el;
     }
     adicionar(emoji, origem) {
@@ -159,9 +169,9 @@
       if (!el || reduz || !origem) return;
       const a = el.getBoundingClientRect(), o = origem.getBoundingClientRect();
       el.animate([
-        { transform: `translate(${o.left + o.width / 2 - a.left - 11}px,${o.top + o.height / 2 - a.top - 11}px) scale(1.5)`, opacity: .9 },
+        { transform: `translate(${o.left + o.width / 2 - a.left - a.width / 2}px,${o.top + o.height / 2 - a.top - a.height / 2}px) scale(1.4)`, opacity: .9 },
         { transform: "translate(0,0) scale(1)", opacity: 1 },
-      ], { duration: 650, delay: 250, easing: "cubic-bezier(.5,0,.9,.55)", fill: "backwards" });
+      ], { duration: 700, delay: 250, easing: "cubic-bezier(.3,.1,.2,1)", fill: "backwards" });
     }
   }
 
@@ -171,6 +181,9 @@
       btn.addEventListener("click", () => {
         const emoji = btn.dataset.emoji, marca = btn.querySelector("small");
         marca.textContent = parseInt(marca.textContent || "0", 10) + 1;
+        const total = card.querySelector(".total");
+        total.textContent = (parseInt(total.textContent, 10) || 0) + 1 + " parabéns"; total.hidden = false;
+        card.querySelector(".dica").hidden = true;
         chuva(btn, emoji);
         monte.adicionar(emoji, btn);
         fetch("/m/{{ m.token }}/reagir", {
