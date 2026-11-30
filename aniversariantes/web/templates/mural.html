@@ -8,7 +8,7 @@
   @media (min-width:600px) { .grade { grid-template-columns:repeat(2,1fr); } }
   @media (min-width:900px) { .grade { grid-template-columns:repeat(3,1fr); gap:26px 22px; } }
   @media (min-width:1180px) { .grade { grid-template-columns:repeat(4,1fr); } }
-  .card { background:#fff; border-radius:26px; padding:22px 18px 18px; box-shadow:0 2px 0 var(--borda), 0 14px 30px -18px rgba(120,70,0,.35); border:2px solid var(--borda); display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .card { background:#fff; border-radius:26px; padding:26px 18px 72px; position:relative; box-shadow:0 2px 0 var(--borda), 0 14px 30px -18px rgba(120,70,0,.35); border:2px solid var(--borda); display:flex; flex-direction:column; align-items:center; text-align:center; }
   .card.hoje { border-color:var(--amar); box-shadow:0 0 0 4px var(--amar-claro), 0 14px 30px -18px rgba(120,70,0,.35); }
   .rosto { position:relative; width:96px; height:96px; margin:0 auto 18px; }
   .avatar { width:96px; height:96px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--amar); color:var(--grafite); font:600 32px "Fredoka",sans-serif; border:4px solid var(--c); }
@@ -26,9 +26,8 @@
   .reacoes button:focus-visible { outline:3px solid var(--amar); outline-offset:2px; }
   .reacoes small { position:absolute; top:-7px; right:-7px; min-width:20px; padding:1px 5px; border-radius:999px; background:var(--verm); color:#fff; font:600 11px "Fredoka",sans-serif; line-height:16px; }
   .reacoes small:empty { display:none; }
-  .pilha { position:relative; width:100%; height:124px; margin-top:14px; border-radius:18px; background:var(--creme); overflow:hidden; }
-  .pilha.vazia::before { content:"Clique nos emojis para mandar um parabéns"; position:absolute; inset:0; display:grid; place-items:center; padding:0 18px; color:var(--suave); font:500 14px "Manrope",sans-serif; }
-  .pilha span { position:absolute; font-size:22px; line-height:1; will-change:transform; }
+  .fundo { position:absolute; inset:0; z-index:2; border-radius:inherit; overflow:hidden; pointer-events:none; }
+  .fundo span { position:absolute; font-size:22px; line-height:1; will-change:transform; }
   .chuva { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:60; }
   .chuva span { position:absolute; line-height:1; will-change:transform, opacity; }
   .vazio { text-align:center; padding:48px 0; font:500 20px "Fredoka",sans-serif; }
@@ -47,6 +46,7 @@
 {% for p in m.pessoas %}
   {% set eh_hoje = (m.ano == hoje.year and m.mes == hoje.month and p.dia == hoje.day) %}
   <section class="card c{{ loop.index0 % 2 }}{{ ' hoje' if eh_hoje }}" id="p-{{ p.pessoa }}" data-pessoa="{{ p.pessoa }}">
+    <div class="fundo" data-lista='{{ pilhas[p.pessoa]|tojson }}' aria-hidden="true"></div>
     <div class="rosto">
       {% if fotos %}<div class="avatar">{% if p.foto %}<img src="{{ p.foto }}" alt="">{% else %}{% set pt = p.nome.split() %}{{ (pt[0][0] ~ (pt[-1][0] if pt|length > 1 else ''))|upper }}{% endif %}</div>{% endif %}
       <div class="balao" aria-label="Dia {{ p.dia }} do mês {{ m.mes }}"><b>{{ p.dia }}</b><small>{{ mes_curto }}</small></div>
@@ -57,7 +57,6 @@
     <div class="reacoes" role="group" aria-label="Mandar parabéns para {{ p.nome.split()[0] }}">
       {% for e in emojis %}<button type="button" data-emoji="{{ e }}" aria-label="Enviar {{ e }}">{{ e }}<small>{{ rc.get(e, '') }}</small></button>{% endfor %}
     </div>
-    <div class="pilha{{ ' vazia' if not pilhas[p.pessoa] }}" data-lista='{{ pilhas[p.pessoa]|tojson }}' aria-hidden="true"></div>
   </section>
 {% endfor %}
 </div>
@@ -73,7 +72,7 @@
 (() => {
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const rand = (a, b) => a + Math.random() * (b - a);
-  const COL = 14, LINHA = 16, MAX = 70;
+  const MAX = 220;
   const camada = document.body.appendChild(Object.assign(document.createElement("div"), { className: "chuva", ariaHidden: "true" }));
   let recentes = [];
 
@@ -99,48 +98,65 @@
     }
   }
 
-  // Monte: os emojis se acumulam no fundo do card em forma de morro (alto no centro, baixo nas pontas).
-  // Quando está cheio, o emoji novo ocupa o lugar de um antigo.
-  class Monte {
-    constructor(el, lista) { this.el = el; this.lista = lista.slice(0, MAX); this.desenhar(); new ResizeObserver(() => this.largura !== el.clientWidth && this.desenhar()).observe(el); }
+  // Fundo do card: os emojis ocupam só o espaço livre ao redor da foto, do balão, do nome e dos botões.
+  // O espaço é medido na tela (grade de células fora das "zonas protegidas"); o fundo enche de baixo para cima.
+  const semente = (txt) => { let h = 1779033703 ^ txt.length; for (const c of txt) h = Math.imul(h ^ c.charCodeAt(0), 3432918353); return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
+  const PROTEGIDOS = ".rosto, .balao, .nome, .etiqueta, .reacoes";
+  const CEL = 17, BORDA = 6, FOLGA = 15;
+  class Fundo {
+    constructor(card, el, lista) {
+      this.card = card; this.el = el; this.lista = lista.slice(0, MAX); this.chave = "";
+      this.desenhar();
+      const refazer = () => this.desenhar();
+      const ro = new ResizeObserver(refazer);   // card e componentes: qualquer mudança de tamanho refaz a medição
+      ro.observe(card); card.querySelectorAll(PROTEGIDOS).forEach((e) => ro.observe(e));
+      document.fonts?.ready.then(refazer);
+      document.fonts?.addEventListener?.("loadingdone", refazer);
+      addEventListener("load", refazer);
+    }
+    medir() {
+      const c = this.card.getBoundingClientRect();
+      const caixas = [...this.card.querySelectorAll(PROTEGIDOS)].map((e) => e.getBoundingClientRect());
+      const cols = Math.floor((c.width - 2 * BORDA) / CEL), linhas = Math.floor((c.height - 2 * BORDA) / CEL);
+      const livres = [];
+      for (let l = 0; l < linhas; l++) for (let k = 0; k < cols; k++) {
+        const x = BORDA + (k + .5) * CEL, y = BORDA + (l + .5) * CEL;
+        const bloqueado = caixas.some((r) => x > r.left - c.left - FOLGA && x < r.right - c.left + FOLGA &&
+                                             y > r.top - c.top - FOLGA && y < r.bottom - c.top + FOLGA);
+        if (!bloqueado) livres.push({ x, y, el: null });
+      }
+      const assinatura = caixas.map((r) => [r.left - c.left, r.top - c.top, r.width, r.height].map(Math.round).join(",")).join(";");
+      return { livres, chave: `${Math.round(c.width)}x${Math.round(c.height)}|${assinatura}`, altura: c.height };
+    }
     desenhar() {
-      this.el.replaceChildren(); this.largura = this.el.clientWidth;
-      this.n = Math.max(4, Math.floor(this.largura / COL)); this.alt = this.el.clientHeight;
-      this.h = new Array(this.n).fill(2);
-      this.lista.forEach((e) => this.colocar(e));
+      const m = this.medir();
+      if (m.chave === this.chave) return;
+      this.chave = m.chave; this.livres = m.livres; this.altura = m.altura; this.rng = semente(this.card.dataset.pessoa);
+      this.el.replaceChildren();
+      this.lista.forEach((e) => this.colocar(e, this.rng));
     }
-    teto(b) {   // altura máxima da coluna b: forma de morro
-      const d = Math.abs(2 * (b + .5) / this.n - 1);
-      return (this.alt - LINHA - 4) * (1 - .8 * Math.pow(d, 1.6));
-    }
-    colocar(emoji) {
-      const { h, n } = this;
-      let melhor = -1, folga = -1;
-      for (let t = 0; t < 6; t++) {   // sorteia colunas (mais perto do centro) e fica com a de mais folga
-        const b = Math.min(n - 1, Math.floor(n * (Math.random() + Math.random() + Math.random()) / 3));
-        const f = this.teto(b) - h[b];
-        if (f > folga) { folga = f; melhor = b; }
+    colocar(emoji, rng = Math.random) {
+      const vazias = this.livres.filter((c) => !c.el);
+      if (!vazias.length) {   // cheio: troca um emoji antigo
+        const alvo = this.livres[Math.floor(rng() * this.livres.length)];
+        if (alvo?.el) { alvo.el.textContent = emoji; return alvo.el; }
+        return null;
       }
-      if (folga < LINHA * .8) {   // cheio: troca um emoji antigo
-        const alvo = this.el.children[Math.floor(Math.random() * this.el.childElementCount)];
-        if (alvo) { alvo.textContent = emoji; return alvo; }
-      }
-      const b = melhor;
-      const base = h[b];
-      h[b] += LINHA; if (b > 0) h[b - 1] += LINHA * .45; if (b < n - 1) h[b + 1] += LINHA * .45;
-      const el = document.createElement("span");
+      // sorteio com preferência pela parte de baixo do card; vai enchendo para cima
+      const pesos = vazias.map((c) => .08 + Math.pow(c.y / this.altura, 3));
+      let t = rng() * pesos.reduce((a, b) => a + b, 0), i = 0;
+      while (i < vazias.length - 1 && (t -= pesos[i]) > 0) i++;
+      const cel = vazias[i], el = document.createElement("span");
       el.textContent = emoji;
-      const x = Math.min(this.largura - 24, Math.max(2, (b + .5) * (this.largura / n) - 11 + rand(-3, 3)));
-      el.style.cssText = `left:${x}px;bottom:${base}px;rotate:${rand(-18, 18)}deg`;
-      this.el.appendChild(el);
+      el.style.cssText = `left:${cel.x - 11 + (rng() - .5) * 6}px;top:${cel.y - 11 + (rng() - .5) * 6}px;rotate:${(rng() - .5) * 40}deg`;
+      this.el.appendChild(el); cel.el = el;
       return el;
     }
     adicionar(emoji, origem) {
       this.lista.push(emoji);
       if (this.lista.length > MAX) this.lista.shift();
-      this.el.classList.remove("vazia");
       const el = this.colocar(emoji);
-      if (reduz || !origem) return;
+      if (!el || reduz || !origem) return;
       const a = el.getBoundingClientRect(), o = origem.getBoundingClientRect();
       el.animate([
         { transform: `translate(${o.left + o.width / 2 - a.left - 11}px,${o.top + o.height / 2 - a.top - 11}px) scale(1.5)`, opacity: .9 },
@@ -150,7 +166,7 @@
   }
 
   document.querySelectorAll(".card").forEach((card) => {
-    const monte = new Monte(card.querySelector(".pilha"), JSON.parse(card.querySelector(".pilha").dataset.lista));
+    const fundo = card.querySelector(".fundo"), monte = new Fundo(card, fundo, JSON.parse(fundo.dataset.lista));
     card.querySelectorAll(".reacoes button").forEach((btn) => {
       btn.addEventListener("click", () => {
         const emoji = btn.dataset.emoji, marca = btn.querySelector("small");
