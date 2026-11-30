@@ -123,6 +123,9 @@ class Banco:
             (ano, mes, pessoa, emoji),
         )
 
+    def limpar_reacoes(self, ano: int, mes: int) -> None:
+        self._exec("DELETE FROM reacoes WHERE ano=%s AND mes=%s", (ano, mes))
+
     def reacoes(self, ano: int, mes: int) -> dict[str, dict[str, int]]:
         """{pessoa: {emoji: quantidade}}"""
         resultado: dict[str, dict[str, int]] = {}

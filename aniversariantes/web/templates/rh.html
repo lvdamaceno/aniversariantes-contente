@@ -9,6 +9,10 @@
   .painel .detalhe { margin:0 0 14px; color:var(--suave); }
   .acoes { display:flex; flex-wrap:wrap; gap:10px; }
   .link { display:flex; gap:8px; flex-wrap:wrap; } .link input { flex:1; min-width:220px; }
+  dialog { border:0; border-radius:24px; padding:24px; max-width:min(440px, calc(100vw - 32px)); color:var(--grafite); box-shadow:0 24px 60px -20px rgba(0,0,0,.5); }
+  dialog::backdrop { background:rgba(60,30,20,.55); }
+  dialog h2 { font-size:22px; margin-bottom:8px; } dialog p { margin:0 0 16px; }
+  .dlg-acoes { display:flex; flex-direction:column; gap:10px; }
   .aviso { background:var(--amar-claro); border-radius:16px; padding:10px 16px; margin-bottom:16px; font-weight:600; }
 </style>
 {% endblock %}
@@ -27,7 +31,6 @@
   </div>
 
   {% if flash %}<div class="aviso" role="status">{{ flash }}</div>{% endif %}
-  {% if aviso == "link" %}<div class="aviso">Novo link gerado. O link antigo deixou de funcionar.</div>{% endif %}
   {% if atualizando == "buscando" %}
     <div class="aviso">Buscando na Sankhya… pode levar até um minuto. <a href="/rh?ano={{ ano }}&mes={{ mes }}">Atualizar página</a></div>
     <script>setTimeout(()=>location.reload(), 8000)</script>
@@ -56,10 +59,19 @@
       <button class="btn amarelo" type="button" onclick="navigator.clipboard.writeText(lnk.value).then(()=>this.textContent='Copiado! ✓')">Copiar link</button>
       <a class="btn sec" href="{{ link }}" target="_blank" rel="noopener">Abrir mural</a>
     </div>
-    <form method="post" action="/rh/novo-link" style="margin-top:12px" onsubmit="return confirm('O link atual vai parar de funcionar. Continuar?')">
-      <input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}">
-      <button class="btn sec peq">Gerar novo link</button>
-    </form>
+    <button class="btn sec peq" type="button" style="margin-top:12px" onclick="document.getElementById('dlg-link').showModal()">Gerar novo link</button>
+    <dialog id="dlg-link">
+      <form method="post" action="/rh/novo-link">
+        <input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}">
+        <h2>Gerar novo link?</h2>
+        <p>O link atual vai parar de funcionar. Quer limpar também os {{ total_reacoes }} emoji(s) já distribuídos nos cards?</p>
+        <div class="dlg-acoes">
+          <button class="btn" name="limpar" value="1" type="submit">Gerar e limpar emojis</button>
+          <button class="btn amarelo" name="limpar" value="0" type="submit">Gerar e manter emojis</button>
+          <button class="btn sec" type="button" onclick="this.closest('dialog').close()">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 
   <div class="painel">

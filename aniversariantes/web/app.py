@@ -290,10 +290,16 @@ def atualizar(request: Request, ano: int = Form(...), mes: int = Form(...)):
 
 
 @app.post("/rh/novo-link")
-def novo_link(request: Request, ano: int = Form(...), mes: int = Form(...)):
+def novo_link(request: Request, ano: int = Form(...), mes: int = Form(...), limpar: str = Form("0")):
     exigir_rh(request)
+    if not banco().mes(ano, mes):
+        raise HTTPException(404, "Mês ainda não carregado")
     banco().novo_token(ano, mes)
-    return RedirectResponse(f"/rh?ano={ano}&mes={mes}&aviso=link", status_code=303)
+    if limpar == "1":
+        banco().limpar_reacoes(ano, mes)
+    request.session["flash"] = ("Novo link gerado e os emojis foram limpos." if limpar == "1"
+                                else "Novo link gerado. Os emojis foram mantidos.") + " O link antigo deixou de funcionar."
+    return RedirectResponse(f"/rh?ano={ano}&mes={mes}", status_code=303)
 
 
 def destinatarios_rh() -> list[str]:
