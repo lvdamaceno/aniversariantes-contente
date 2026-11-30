@@ -17,9 +17,10 @@
   .balao::after { content:""; position:absolute; left:50%; bottom:-7px; margin-left:-5px; border:5px solid transparent; border-top:0; border-bottom:8px solid var(--c); transform:rotate(180deg); }
   .balao b { font:700 24px "Fredoka",sans-serif; } .balao small { font:600 12px "Fredoka",sans-serif; opacity:.9; }
   .c0 { --c:var(--verm); --tc:#fff; } .c1 { --c:var(--amar); --tc:var(--grafite); }
-  .nome { font-weight:600; font-size:22px; line-height:1.15; margin-top:4px; overflow-wrap:anywhere; }
-  .etiqueta { margin-top:10px; background:var(--amar); color:var(--grafite); font:600 14px "Fredoka",sans-serif; border-radius:999px; padding:3px 12px; }
-  .total { margin-top:2px; font:500 14px "Manrope",sans-serif; color:var(--suave); }
+  .nome { font-weight:600; font-size:22px; line-height:1.25; margin-top:4px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .etiqueta { position:absolute; top:14px; left:14px; background:var(--amar); color:var(--grafite); font:600 14px "Fredoka",sans-serif; border-radius:999px; padding:3px 12px; }
+  .total { margin-top:2px; height:20px; font:500 14px/20px "Manrope",sans-serif; color:var(--suave); }
+  .total.sem-total { visibility:hidden; }
   .reacoes { display:grid; grid-template-columns:repeat(4,52px); justify-content:center; gap:8px; margin-top:16px; }
   .reacoes button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:52px; height:60px; border:0; border-radius:18px; background:var(--creme); font-size:25px; line-height:1; cursor:pointer; padding:0; transition:transform .12s, background .12s, box-shadow .12s; user-select:none; }
   .reacoes button:hover { background:var(--amar-claro); box-shadow:0 6px 12px -8px rgba(160,90,0,.6); transform:translateY(-2px); }
@@ -56,7 +57,7 @@
     </div>
     <h2 class="nome">{{ p.nome|curto }}</h2>
     {% set tot = rc.values()|sum %}
-    <div class="total"{{ ' hidden' if not tot }}>{{ tot }} parabéns</div>
+    <div class="total{{ ' sem-total' if not tot }}">{{ tot }} parabéns</div>
     {% if eh_hoje %}<div class="etiqueta">É hoje! 🎉</div>{% endif %}
     <div class="reacoes" role="group" aria-label="Mandar parabéns para {{ p.nome.split()[0] }}">
       {% for e in emojis %}<button type="button" data-emoji="{{ e }}" aria-label="Enviar {{ e }}">{{ e }}<small>{{ rc.get(e, '') }}</small></button>{% endfor %}
@@ -180,7 +181,7 @@
         const emoji = btn.dataset.emoji, marca = btn.querySelector("small");
         marca.textContent = parseInt(marca.textContent || "0", 10) + 1;
         const total = card.querySelector(".total");
-        total.textContent = (parseInt(total.textContent, 10) || 0) + 1 + " parabéns"; total.hidden = false;
+        total.textContent = (parseInt(total.textContent, 10) || 0) + 1 + " parabéns"; total.classList.remove("sem-total");
         chuva(btn, emoji);
         monte.adicionar(emoji, btn);
         fetch("/m/{{ m.token }}/reagir", {
