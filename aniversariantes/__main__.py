@@ -12,32 +12,17 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-import sys
 from datetime import date, datetime
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
-from .email_sender import enviar_email
-from .pdf import MESES, gerar_pdf
-from .sankhya import (
-    SITUACOES_ATIVAS_PADRAO,
-    Funcionario,
-    SankhyaClient,
-    aniversariantes_do_mes,
-    foto_arquivo_local,
-)
+from .coleta import RAIZ, env
+from .db import Banco
+from .job import rodar_mensal
+from .sankhya import Funcionario
 
-RAIZ = Path(__file__).resolve().parent.parent
 log = logging.getLogger("aniversariantes")
-
-
-def env(nome: str, padrao: str | None = None, obrigatorio: bool = False) -> str:
-    valor = os.getenv(nome, padrao)
-    if obrigatorio and not valor:
-        sys.exit(f"Variável de ambiente obrigatória ausente: {nome}")
-    return valor or ""
 
 
 def dados_exemplo(mes: int) -> list[Funcionario]:
@@ -75,80 +60,18 @@ def main() -> int:
     ano = args.ano or hoje.year
     mes = args.mes or hoje.month
 
-    empresa = env("NOME_EMPRESA", "Casa Contente")
-    mostrar_fotos = env("MOSTRAR_FOTOS", "true").lower() in {"1", "true", "sim", "s", "yes"}
-
-    if args.exemplo:
-        aniversariantes = dados_exemplo(mes)
-    else:
-        central = env("SANKHYA_PROXY_URL")
-        cliente = SankhyaClient(
-            base_url=env("SANKHYA_BASE_URL", "https://api.sankhya.com.br"),
-            client_id=env("SANKHYA_CLIENT_ID", obrigatorio=not central),
-            client_secret=env("SANKHYA_CLIENT_SECRET", obrigatorio=not central),
-            x_token=env("SANKHYA_X_TOKEN", obrigatorio=not central),
-            central_url=central,
-            central_chave=env("SANKHYA_PROXY_CHAVE", obrigatorio=bool(central)),
-        )
-        cod_emp = env("SANKHYA_CODIGO_EMPRESA")
-        situacoes = {s.strip() for s in env("SITUACOES_ATIVAS").split(",") if s.strip()} or SITUACOES_ATIVAS_PADRAO
-        funcionarios = cliente.listar_funcionarios(int(cod_emp) if cod_emp else None, situacoes)
-        aniversariantes = aniversariantes_do_mes(funcionarios, mes, situacoes)
-        fantasia = cliente.nomes_fantasia({f.codigo_empresa for f in aniversariantes})
-        for f in aniversariantes:
-            f.empresa = fantasia.get(f.codigo_empresa) or f.empresa
-
-        if mostrar_fotos:
-            fotos = cliente.buscar_fotos([(f.codigo_empresa, f.codigo) for f in aniversariantes])
-            pasta_fotos = RAIZ / "fotos"
-            com_foto = 0
-            for f in aniversariantes:
-                f.foto = foto_arquivo_local(pasta_fotos, f.codigo_empresa, f.codigo) or fotos.get(
-                    (f.codigo_empresa, f.codigo)
-                )
-                com_foto += bool(f.foto)
-            log.info("Fotos encontradas: %d de %d", com_foto, len(aniversariantes))
-
-    log.info("%d aniversariante(s) ativos em %s/%s", len(aniversariantes), mes, ano)
-
-    mes_nome = MESES[mes - 1]
-    pdf = gerar_pdf(
-        aniversariantes,
-        ano,
-        mes,
-        RAIZ / "saida" / f"aniversariantes-{ano}-{mes:02d}.pdf",
-        empresa,
-        mostrar_fotos,
-    )
-    log.info("PDF gerado: %s", pdf)
-
-    if args.sem_email:
-        return 0
-
     if args.para:
         destinatarios = [d.strip() for d in args.para if d.strip()]
         log.info("Modo teste: enviando apenas para %s", ", ".join(destinatarios))
     else:
-        destinatarios = [d.strip() for d in env("EMAIL_DESTINATARIOS", obrigatorio=True).split(",") if d.strip()]
-    mes_txt = f"{mes_nome.lower()} de {ano}"
-    paragrafos = [
-        "Bom dia, prezados.",
-        f"Segue em anexo a relação dos aniversariantes do mês de {mes_txt}.",
-        "Aproveitamos a oportunidade para celebrar mais um ano de vida dos nossos colegas "
-        "e desejar a todos muita saúde, sucesso e felicidade.",
-    ]
-
-    message_id = enviar_email(
-        regiao=env("AWS_REGION") or env("AWS_DEFAULT_REGION", "us-east-2"),
-        remetente=env("EMAIL_REMETENTE", obrigatorio=True),
-        configuration_set=env("SES_CONFIGURATION_SET") or None,
+        destinatarios = None
+    rodar_mensal(
+        ano, mes,
+        aniversariantes=dados_exemplo(mes) if args.exemplo else None,
         destinatarios=destinatarios,
-        assunto=f"Aniversariantes do mês de {mes_txt}",
-        corpo_texto="\n\n".join(paragrafos),
-        corpo_html="".join(f"<p>{p}</p>" for p in paragrafos),
-        anexo=pdf,
+        enviar=not args.sem_email,
+        banco=Banco() if (not args.exemplo and os.getenv("DATABASE_URL")) else None,
     )
-    log.info("E-mail enviado via SES para %s (MessageId %s)", ", ".join(destinatarios), message_id)
     return 0
 
 

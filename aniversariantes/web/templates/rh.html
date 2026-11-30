@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block titulo %}RH · {{ MESES[mes-1] }}{% endblock %}
+{% block estilo %}
+<style>
+  .barra { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .painel { background:var(--card); border:2px solid var(--borda); border-radius:16px; padding:16px; margin-bottom:16px; }
+  .painel h2 { margin:0 0 10px; font-size:20px; }
+  .acoes { display:flex; flex-wrap:wrap; gap:10px; }
+  .link { display:flex; gap:8px; } .link input { flex:1; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { padding:8px 4px; border-top:1px solid var(--borda); vertical-align:top; }
+  .aviso { background:var(--amar); color:#3c3c3a; border-radius:10px; padding:8px 12px; margin-bottom:12px; }
+</style>
+{% endblock %}
+{% block corpo %}
+<header class="topo"><img src="/static/logo.svg" alt="Casa Contente"><h1>Área do <em>RH</em></h1></header>
+<main>
+  <div class="barra">
+    <form method="get" action="/rh" style="display:flex;gap:8px">
+      <select name="mes" onchange="this.form.submit()" style="width:auto">
+        {% for n in MESES %}<option value="{{ loop.index }}" {{ 'selected' if loop.index == mes }}>{{ n }}</option>{% endfor %}
+      </select>
+      <input name="ano" type="number" value="{{ ano }}" style="width:90px" onchange="this.form.submit()">
+    </form>
+    <form method="post" action="/rh/sair"><button class="btn sec peq">Sair</button></form>
+  </div>
+
+  {% if aviso == "link" %}<div class="aviso">Novo link gerado. O link antigo deixou de funcionar.</div>{% endif %}
+  {% if atualizando == "buscando" %}
+    <div class="aviso">Buscando na Sankhya… pode levar até um minuto. <a href="/rh?ano={{ ano }}&mes={{ mes }}">Atualizar página</a></div>
+    <script>setTimeout(()=>location.reload(), 8000)</script>
+  {% elif atualizando %}<div class="aviso">Falha ao buscar: {{ atualizando }}</div>{% endif %}
+
+  <div class="painel">
+    <h2>{{ MESES[mes-1] }} de {{ ano }}</h2>
+    {% if snap %}
+      <p style="margin:0 0 12px">{{ snap.pessoas|length }} aniversariante(s) · atualizado em {{ snap.atualizado_em[:16].replace('T',' ') }} UTC</p>
+      <div class="acoes">
+        <a class="btn" href="/rh/pdf/{{ ano }}/{{ mes }}">⬇ Baixar PDF</a>
+        <form method="post" action="/rh/atualizar"><input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}"><button class="btn sec">↻ Atualizar da Sankhya</button></form>
+      </div>
+    {% else %}
+      <p>Este mês ainda não foi carregado.</p>
+      <form method="post" action="/rh/atualizar"><input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}"><button class="btn">Buscar da Sankhya</button></form>
+    {% endif %}
+  </div>
+
+  {% if snap %}
+  <div class="painel">
+    <h2>Link do mural para compartilhar</h2>
+    <div class="link">
+      <input id="lnk" readonly value="{{ link }}" onfocus="this.select()">
+      <button class="btn" type="button" onclick="navigator.clipboard.writeText(lnk.value).then(()=>this.textContent='Copiado!')">Copiar</button>
+    </div>
+    <form method="post" action="/rh/novo-link" style="margin-top:10px" onsubmit="return confirm('O link atual vai parar de funcionar. Continuar?')">
+      <input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}">
+      <button class="btn sec peq">Gerar novo link</button>
+    </form>
+  </div>
+
+  <div class="painel">
+    <h2>Recados ({{ recados|length }})</h2>
+    {% if recados %}
+    <table>
+      {% for r in recados %}
+      <tr>
+        <td><b>{{ r.autor }}</b> → {{ nomes.get(r.pessoa, '?') }}<br>{{ r.texto }}</td>
+        <td style="width:90px;text-align:right">
+          <form method="post" action="/rh/recado/{{ r.id }}/apagar" onsubmit="return confirm('Apagar este recado?')">
+            <input type="hidden" name="ano" value="{{ ano }}"><input type="hidden" name="mes" value="{{ mes }}">
+            <button class="btn sec peq">Apagar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p style="margin:0">Nenhum recado ainda.</p>{% endif %}
+  </div>
+  {% endif %}
+</main>
+{% endblock %}

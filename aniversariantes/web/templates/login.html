@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}RH{% endblock %}
+{% block corpo %}
+<header class="topo"><img src="/static/logo.svg" alt="Casa Contente"><h1>Área do <em>RH</em></h1></header>
+<main style="max-width:380px">
+  <form method="post" action="/rh/login" style="display:grid;gap:12px">
+    {% if erro %}<p style="color:var(--verm);margin:0">Senha incorreta.</p>{% endif %}
+    <input type="password" name="senha" placeholder="Senha" required autofocus autocomplete="current-password">
+    <button class="btn" type="submit">Entrar</button>
+  </form>
+</main>
+{% endblock %}

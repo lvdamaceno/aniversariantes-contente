@@ -1,11 +1,27 @@
 services:
-  - type: cron
+  # Tudo em um serviço: mural público (/m/...), área do RH (/rh) e o envio mensal por e-mail
+  # (agendador interno: dia 1º, a partir das 08:00 de Brasília). Precisa do plano starter (sempre ligado
+  # e com disco persistente para o SQLite). Mantenha UMA instância só.
+  - type: web
     name: aniversariantes-contente
     runtime: docker
-    # Render usa UTC: 11:00 UTC = 08:00 em Brasília, todo dia 1º do mês
-    schedule: "0 11 1 * *"
+    plan: starter
     dockerfilePath: ./Dockerfile
+    dockerCommand: uvicorn aniversariantes.web.app:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips=*
+    healthCheckPath: /healthz
+    disk:
+      name: dados
+      mountPath: /data
+      sizeGB: 1
     envVars:
+      - key: DATABASE_URL
+        value: sqlite:////data/dados.db
+      - key: PUBLIC_URL
+        sync: false
+      - key: ADMIN_SENHA
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
       - key: SANKHYA_BASE_URL
         value: https://api.sankhya.com.br
       - key: SANKHYA_PROXY_URL

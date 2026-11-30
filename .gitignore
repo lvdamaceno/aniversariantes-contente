@@ -5,3 +5,4 @@ __pycache__/
 fotos/*
 !fotos/.gitkeep
 .DS_Store
+dados.db

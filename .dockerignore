@@ -3,3 +3,5 @@
 saida
 **/__pycache__
 .git
+
+dados.db

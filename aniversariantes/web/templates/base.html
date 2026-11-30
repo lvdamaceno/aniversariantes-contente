@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% block titulo %}Aniversariantes{% endblock %} · {{ empresa|default("Casa Contente") }}</title>
+<style>
+  @font-face { font-family: "Fredoka"; src: url("/static/fonts/Fredoka.ttf"); font-weight: 300 700; }
+  @font-face { font-family: "Manrope"; src: url("/static/fonts/Manrope.ttf"); font-weight: 200 800; }
+  :root { --verm:#d71921; --amar:#fdb917; --grafite:#3c3c3a; --creme:#fff8ec; --borda:#eadfca; --card:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --grafite:#f1ece2; --creme:#201d19; --borda:#3a352d; --card:#2a2621; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Manrope",system-ui,sans-serif; color:var(--grafite); background:var(--creme); line-height:1.45; }
+  h1,h2,h3,.fredoka { font-family:"Fredoka",system-ui,sans-serif; }
+  header.topo { text-align:center; padding:28px 16px 12px; border-bottom:6px solid var(--amar); background:linear-gradient(var(--creme),var(--creme)); }
+  header.topo img { height:44px; }
+  header.topo h1 { margin:10px 0 0; font-size:clamp(26px,6vw,40px); }
+  header.topo h1 em { color:var(--verm); font-style:normal; }
+  main { max-width:1000px; margin:0 auto; padding:20px 16px 48px; }
+  .btn { display:inline-block; border:0; border-radius:999px; padding:10px 18px; font:600 15px "Fredoka",sans-serif; cursor:pointer; background:var(--verm); color:#fff; text-decoration:none; }
+  .btn.sec { background:transparent; color:var(--verm); border:2px solid var(--verm); }
+  .btn.peq { padding:6px 14px; font-size:14px; }
+  input,textarea,select { font:inherit; color:inherit; background:var(--card); border:2px solid var(--borda); border-radius:10px; padding:9px 12px; width:100%; }
+  input:focus,textarea:focus,select:focus { outline:3px solid var(--amar); border-color:var(--amar); }
+  .oculto { position:absolute; left:-9999px; }
+</style>
+{% block estilo %}{% endblock %}
+</head>
+<body>
+{% block corpo %}{% endblock %}
+</body>
+</html>

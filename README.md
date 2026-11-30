@@ -2,7 +2,7 @@
 
 Automação que, **todo dia 1º de cada mês às 08:00 (horário de Brasília)**, busca na **Sankhya** os colaboradores **ativos** que fazem aniversário no mês, gera um **PDF festivo pronto para impressão** e envia por e-mail para o RH (destinatários definidos em `EMAIL_DESTINATARIOS`).
 
-Roda como **Cron Job no [Render](https://render.com)** a partir de uma imagem Docker.
+Roda como **Web Service no [Render](https://render.com)** (imagem Docker) com agendador interno, mural público e área do RH.
 
 <p align="center">
   <img src="docs/pdf-exemplo-fantasia.png" width="420" alt="Exemplo do PDF gerado">
@@ -16,6 +16,7 @@ Roda como **Cron Job no [Render](https://render.com)** a partir de uma imagem Do
 - [Como funciona](#como-funciona)
 - [O PDF](#o-pdf)
 - [O e-mail](#o-e-mail)
+- [Mural web e área do RH](#mural-web-e-área-do-rh)
 - [Estrutura do projeto](#estrutura-do-projeto)
 - [Configuração (variáveis de ambiente)](#configuração-variáveis-de-ambiente)
 - [Rodando localmente](#rodando-localmente)
@@ -33,7 +34,7 @@ Roda como **Cron Job no [Render](https://render.com)** a partir de uma imagem Do
 
 ```mermaid
 flowchart LR
-    A[⏰ Render Cron<br/>dia 1º · 08:00 BRT] --> B[🔐 Login OAuth 2.0<br/>api.sankhya.com.br/authenticate]
+    A[⏰ Agendador interno<br/>dia 1º · 08:00 BRT] --> B[🔐 Login OAuth 2.0<br/>api.sankhya.com.br/authenticate]
     B --> C[👥 GET /v1/pessoal/<br/>funcionarios-detalhados]
     C --> D{Ativo e faz<br/>aniversário no mês?}
     D -- sim --> E[📷 Busca foto<br/>opcional]
@@ -77,6 +78,20 @@ flowchart LR
 
 O mês e o ano mudam automaticamente para o mês do envio.
 
+## Mural web e área do RH
+
+Um único **Web Service** no Render (mesma imagem Docker) faz tudo:
+
+- **`/m/<token>`: mural público.** Quem tem o link vê os aniversariantes do mês (nome, empresa, dia/mês e foto, sem cargo, setor ou ano de nascimento) e deixa **recados de felicitação** (até 300 caracteres, publicados na hora; 5 por minuto por IP). O link é secreto e fixo por mês.
+- **`/rh`: área do RH**, com senha única (`ADMIN_SENHA`). O gestor escolhe o mês, **baixa o PDF**, **copia o link do mural**, **apaga recados** impróprios, **gera um novo link** (o antigo deixa de funcionar) e usa "Atualizar da Sankhya" para recarregar o mês.
+- **Envio mensal:** um agendador interno envia o e-mail com o PDF (e o link do mural, se `PUBLIC_URL` estiver definida) **no dia 1º, a partir das 08:00 de Brasília** (`HORA_ENVIO`). Se o serviço estiver fora do ar nesse horário, envia assim que voltar, no mesmo dia. A tabela `envios` evita envio duplicado. Não há mais Cron Job separado.
+
+Os dados ficam em **SQLite** no disco persistente do Render (`/data`, 1 GB). Por isso o serviço usa o plano **starter** (sempre ligado, pois um serviço que dorme não envia o e-mail) e deve ter **uma instância só**.
+
+Configuração: defina no serviço `ADMIN_SENHA` e `PUBLIC_URL` (o endereço `https://….onrender.com`), além das variáveis de Sankhya e SES já existentes. `SESSION_SECRET` é gerado pelo Render.
+
+Teste local: `AGENDADOR=false DATABASE_URL=sqlite:///dados.db ADMIN_SENHA=x SESSION_SECRET=y COOKIE_SEGURO=false .venv/bin/uvicorn aniversariantes.web.app:app` e abra `http://localhost:8000/rh`. A CLI (`./run.sh --exemplo --sem-email`, `--para`) continua funcionando.
+
 ## Estrutura do projeto
 
 ```
@@ -93,7 +108,7 @@ aniversariantes-contente/
 ├── fotos/                # fotos manuais opcionais (ignoradas pelo git)
 ├── docs/                 # imagens do README
 ├── Dockerfile            # imagem usada no Render
-├── render.yaml           # definição do Cron Job (Blueprint)
+├── render.yaml           # definição do Web Service (Blueprint)
 ├── run.sh                # execução local
 ├── testar-envio.sh       # teste real enviando só para o seu e-mail
 ├── requirements.txt
@@ -162,7 +177,7 @@ Use `testar-envio.sh` para receber o **arquivo real** (dados da Sankhya) **somen
 
 O script equivale a `./run.sh --para voce@suaempresa.com.br`. A opção `--para` pode ser repetida para mandar a mais de um endereço.
 
-**Teste no Render**: abra o Cron Job → **Shell** (ou use `render ssh`) e rode, dentro de `/app`:
+**Teste no Render**: abra o Web Service → **Shell** (ou use `render ssh`) e rode, dentro de `/app`:
 ```bash
 python -m aniversariantes --para voce@suaempresa.com.br             # dados reais, só para você
 python -m aniversariantes --mes 12 --para voce@suaempresa.com.br    # outro mês
@@ -175,26 +190,27 @@ Nos logs, um envio que deu certo mostra, nesta ordem: `Autenticado na Sankhya`, 
 
 ## Deploy no Render
 
-O serviço é um **Cron Job** com runtime **Docker**, definido em [`render.yaml`](render.yaml):
+O serviço é um **Web Service** com runtime **Docker**, definido em [`render.yaml`](render.yaml):
 
 | Item | Valor |
 |---|---|
-| Agenda | `0 11 1 * *` → dia 1º, 11:00 UTC = **08:00 em Brasília** |
-| Comando | `python -m aniversariantes` (o `CMD` do Dockerfile) |
+| Plano | **starter** (sempre ligado) com disco de 1 GB em `/data` (SQLite) |
+| Comando | `uvicorn aniversariantes.web.app:app ...` (`dockerCommand` do `render.yaml`) |
+| Envio mensal | agendador interno: dia 1º, a partir das 08:00 de Brasília |
 | Auto-deploy | a cada push na branch `main` |
 
 **Primeira vez:**
-1. No Render, crie o Cron Job apontando para este repositório (ou use **New → Blueprint**, que lê o `render.yaml`).
-2. Em **Environment**, preencha as variáveis obrigatórias (`SANKHYA_*`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `EMAIL_REMETENTE`, `EMAIL_DESTINATARIOS`). `AWS_REGION` já vem do `render.yaml`.
-3. Teste pelo **Shell** com `--para`, como mostrado acima. O botão **Trigger Run** também dispara uma execução, mas envia o e-mail de verdade para o RH.
-4. Os logs de cada execução ficam na aba **Logs**.
+1. No Render, use **New → Blueprint** apontando para este repositório (lê o `render.yaml`).
+2. Em **Environment**, preencha `ADMIN_SENHA`, `PUBLIC_URL`, `SANKHYA_*`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `EMAIL_REMETENTE` e `EMAIL_DESTINATARIOS`.
+3. Entre em `/rh`, escolha o mês e clique em **Buscar da Sankhya** para carregar o mês atual antes do dia 1º.
+4. Teste o e-mail pelo **Shell** do serviço, dentro de `/app`: `python -m aniversariantes --para voce@empresa.com.br`. (Isso grava o mês no banco, mas não marca o envio mensal como feito.)
 
-**Para rodar sozinho todo mês**, confira uma vez:
-- **Settings → Schedule** = `0 11 1 * *` (vem do `render.yaml` se o serviço foi criado pelo Blueprint; se foi criado na mão, ajuste);
-- **Settings → Docker Command** **vazio** (usa o `CMD` do Dockerfile). Se ficou algo com `--para` de um teste, apague, senão o e-mail vai só para essa pessoa;
-- **Environment → `EMAIL_DESTINATARIOS`** com os e-mails do RH (e não o seu, se trocou para testar).
+**Para o envio mensal, confira uma vez:**
+- **Environment → `EMAIL_DESTINATARIOS`** com os e-mails do RH (e não o seu, se trocou para testar);
+- **Scaling** em **1 instância**;
+- os logs mostram "Iniciando envio mensal" no dia 1º. Se falhar, ele tenta de novo a cada 30 min.
 
-Não há nada a fazer na virada do mês: cada execução consulta a Sankhya na hora e gera um PDF novo para o mês corrente (veja [Regras de negócio](#regras-de-negócio)). Para conferir o mês seguinte com antecedência, rode `python -m aniversariantes --mes <N> --sem-email` (ou com `--para` para receber).
+Se precisar reenviar o e-mail do mês, apague a linha do mês na tabela `envios` pelo Shell: `python -c "import sqlite3; c=sqlite3.connect('/data/dados.db'); c.execute('DELETE FROM envios WHERE ano=2026 AND mes=12'); c.commit()"` (ajuste o mês). Para conferir o mês seguinte com antecedência, rode `python -m aniversariantes --mes <N> --sem-email`.
 
 ## Configurando o Amazon SES
 
@@ -265,7 +281,7 @@ Outras regras:
 - Usa o **nome social** quando ele estiver preenchido.
 - Ordena por dia do aniversário e depois por nome.
 - Um colaborador que aparece repetido (mesma empresa + código) entra só uma vez.
-- O "mês do envio" é o mês atual no fuso `America/Sao_Paulo`. O cron roda no dia 1º às 08:00 de Brasília (11:00 UTC do mesmo dia), então sempre pega o mês que começa.
+- O "mês do envio" é o mês atual no fuso `America/Sao_Paulo`. O envio roda no dia 1º, a partir das 08:00 de Brasília, então sempre pega o mês que começa.
 - Nada fica guardado entre execuções: a lista vem da Sankhya no momento do envio, com admissões, desligamentos e correções do mês já refletidos.
 
 ## Segurança
@@ -293,7 +309,7 @@ Outras regras:
 | `NoCredentialsError` | `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` não configuradas |
 | `cannot load library 'libgobject-2.0-0'` (macOS) | Instale o Pango (`brew install pango`). O `run.sh` já ajusta o `DYLD_FALLBACK_LIBRARY_PATH` |
 | E-mail não chegou | Confira a aba **Logs** no Render (procure o `MessageId`) e a caixa de spam |
-| Cron não rodou no dia 1º | Confira **Settings → Schedule** (`0 11 1 * *`) e se o serviço não está suspenso |
+| E-mail do dia 1º não saiu | Veja os logs do serviço ("Falha no envio mensal"); ele tenta de novo a cada 30 min no próprio dia 1º. Confira se o serviço não está suspenso |
 | E-mail do mês foi só para uma pessoa | Sobrou `--para` em **Settings → Docker Command** ou `EMAIL_DESTINATARIOS` ficou com o e-mail de teste |
 
 ---
