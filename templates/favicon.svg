@@ -3,5 +3,5 @@
   <path d="M32 7c4 4.5 5.5 7 5.5 9.5a5.5 5.5 0 0 1-11 0C26.5 14 28 11.500 32 7Z" fill="#fdb917"/>
   <rect x="29" y="22" width="6" height="12" rx="3" fill="#fff"/>
   <rect x="12" y="33" width="40" height="20" rx="6" fill="#fdb917"/>
-  <path d="M12 41.500c4 5 8 5 10 0s6-5 10 0 8 5 10 0 5-4 8-1" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -1)"/>
+  <path d="M12 41.500c4 5 8 5 10 0s6-5 10 0 8 5 10 0 5-4 8-1" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round" transform="translate(32 -1) scale(.88 1) translate(-32 0)"/>
 </svg>

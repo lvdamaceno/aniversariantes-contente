@@ -1,9 +1,13 @@
 {% extends "base.html" %}
 {% block titulo %}Aniversariantes de {{ mes_nome }}{% endblock %}
+{% block manifest %}<link rel="manifest" href="/m/{{ m.token }}/manifest.webmanifest">{% endblock %}
 {% block estilo %}
 <style>
   main.largo { max-width:1200px; }
-  .grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:26px 22px; margin-top:8px; align-items:start; }
+  .grade { display:grid; grid-template-columns:1fr; gap:22px; margin-top:8px; align-items:start; }
+  @media (min-width:600px) { .grade { grid-template-columns:repeat(2,1fr); } }
+  @media (min-width:900px) { .grade { grid-template-columns:repeat(3,1fr); gap:26px 22px; } }
+  @media (min-width:1180px) { .grade { grid-template-columns:repeat(4,1fr); } }
   .card { background:#fff; border-radius:26px; padding:20px 20px 18px; box-shadow:0 2px 0 var(--borda), 0 14px 30px -18px rgba(120,70,0,.35); border:2px solid var(--borda); display:flex; flex-direction:column; }
   .card.hoje { border-color:var(--amar); box-shadow:0 0 0 4px var(--amar-claro), 0 14px 30px -18px rgba(120,70,0,.35); }
   .rosto { position:relative; width:96px; height:96px; margin:0 0 16px; }

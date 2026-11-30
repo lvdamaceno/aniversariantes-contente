@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}Sem conexão{% endblock %}
+{% block corpo %}
+{% set compacto = True %}{% set titulo_h1 = "Sem conexão" %}{% set subtitulo = "Não deu para abrir o mural agora." %}
+{% include "_topo.html" %}
+<main style="text-align:center">
+  <p style="font-size:18px">Confira sua internet e tente de novo. 🎈</p>
+  <button class="btn" type="button" onclick="location.reload()">Tentar de novo</button>
+</main>
+{% endblock %}

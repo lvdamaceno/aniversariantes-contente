@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -122,6 +122,45 @@ def url_mural(request: Request, token: str) -> str:
 @app.get("/")
 def raiz():
     return RedirectResponse("/rh")
+
+
+ICONES = [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+]
+
+
+def manifesto(inicio: str, nome: str) -> JSONResponse:
+    return JSONResponse(
+        {"id": inicio, "name": nome, "short_name": "Aniversariantes", "lang": "pt-BR", "start_url": inicio,
+         "scope": "/", "display": "standalone", "background_color": "#fff6e4", "theme_color": "#d71921",
+         "icons": ICONES},
+        media_type="application/manifest+json",
+    )
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def manifesto_rh():
+    return manifesto("/rh", "Aniversariantes · Casa Contente")
+
+
+@app.get("/m/{token}/manifest.webmanifest", include_in_schema=False)
+def manifesto_mural(token: str):
+    if not banco().mes_por_token(token):
+        raise HTTPException(404)
+    return manifesto(f"/m/{token}", "Mural de aniversariantes · Casa Contente")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    return FileResponse(QUI / "sw.js", media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@app.get("/offline", include_in_schema=False)
+def offline(request: Request):
+    return templates.TemplateResponse(request, "offline.html", {})
 
 
 @app.get("/favicon.ico", include_in_schema=False)
