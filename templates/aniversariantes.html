@@ -80,13 +80,18 @@
 
   .vazio { text-align: center; font-size: 13pt; color: #6b655e; margin-top: 30mm; }
 
-  /* ---------- fechamento: faixa amarela de parabéns (como no mural) ---------- */
+  /* ---------- fechamento: faixa amarela de parabéns (como no mural), com o QR code do mural ---------- */
   .mensagem {
-    margin-top: 6mm; padding: 6.5mm 12mm 5.5mm; text-align: center; break-inside: avoid;
+    margin-top: 6mm; padding: 6.5mm 9mm 5.5mm; break-inside: avoid;
     background: #fdb917; border-radius: 9mm; border-bottom: 1.6mm solid #d99a00;
+    display: flex; align-items: center; gap: 8mm;
   }
+  .mensagem .texto { flex: 1; text-align: center; }
   .mensagem .titulo { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 20pt; color: #3c3c3a; }
   .mensagem p { font-size: 11.5pt; font-weight: 500; line-height: 1.5; color: #3c3c3a; margin: 2mm 0 0; }
+  .qr { flex: none; width: 34mm; padding: 2.6mm 2.6mm 2mm; background: #ffffff; border-radius: 4mm; text-align: center; }
+  .qr img { display: block; width: 28.8mm; height: 28.8mm; }
+  .qr span { display: block; margin-top: 1.4mm; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 8pt; line-height: 1.2; color: #3c3c3a; }
 </style>
 </head>
 <body>
@@ -125,8 +130,13 @@
   {% endfor %}
 </div>
 <div class="mensagem">
-  <div class="titulo">Parabéns e muitas felicidades!</div>
-  <p>Que suas vidas sejam sempre repletas de saúde, recheadas de paz,<br>cobertas de amor e realizações maravilhosas.</p>
+  <div class="texto">
+    <div class="titulo">Parabéns e muitas felicidades!</div>
+    {% if qrcode %}<p>Que suas vidas sejam sempre repletas de saúde,<br>recheadas de paz, cobertas de amor<br>e realizações maravilhosas.</p>{% else %}<p>Que suas vidas sejam sempre repletas de saúde, recheadas de paz,<br>cobertas de amor e realizações maravilhosas.</p>{% endif %}
+  </div>
+  {% if qrcode %}
+  <div class="qr"><img src="{{ qrcode }}" alt="QR code do mural"><span>Escaneie e mande seu parabéns</span></div>
+  {% endif %}
 </div>
 {% else %}
 <p class="vazio">Nenhum aniversariante entre os colaboradores ativos neste mês.</p>

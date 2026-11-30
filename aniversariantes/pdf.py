@@ -4,6 +4,7 @@ import random
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+import segno
 from markupsafe import Markup
 from weasyprint import HTML
 
@@ -67,8 +68,14 @@ def nome_curto(nome: str) -> str:
     return partes[0] if len(partes) < 2 else f"{partes[0]} {partes[-1]}"
 
 
+def qrcode_uri(url: str) -> str:
+    """QR code (SVG vetorial, nítido na impressão) em data URI, na cor grafite da marca."""
+    return segno.make(url, error="m").svg_data_uri(scale=4, border=0, dark="#3c3c3a", light=None)
+
+
 def gerar_pdf(
-    aniversariantes: list[Funcionario], ano: int, mes: int, destino: Path, empresa: str, mostrar_fotos: bool = True
+    aniversariantes: list[Funcionario], ano: int, mes: int, destino: Path, empresa: str, mostrar_fotos: bool = True,
+    url_mural: str | None = None,
 ) -> Path:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]))
     tpl = env.get_template("aniversariantes.html")
@@ -86,6 +93,7 @@ def gerar_pdf(
         mostrar_fotos=mostrar_fotos,
         bandeirinhas=bandeirinhas_svg(),
         festao=festao_svg(),
+        qrcode=qrcode_uri(url_mural) if url_mural else None,
         confete_faixa=confete_svg(28, 14, 3),
         confete_topo=confete_svg(96, 40, 7),
     )

@@ -331,7 +331,8 @@ def baixar_pdf(request: Request, ano: int, mes: int):
         raise HTTPException(404, "Mês ainda não carregado")
     with tempfile.TemporaryDirectory() as tmp:
         destino = gerar_pdf(pessoas_para_pdf(snap["pessoas"], mes), ano, mes, Path(tmp) / "a.pdf",
-                            env("NOME_EMPRESA", "Casa Contente"), mostrar_fotos())
+                            env("NOME_EMPRESA", "Casa Contente"), mostrar_fotos(),
+                            url_mural=url_mural(request, snap["token"]))
         conteudo = destino.read_bytes()
     nome = f"aniversariantes-{ano}-{mes:02d}.pdf"
     return Response(conteudo, media_type="application/pdf",

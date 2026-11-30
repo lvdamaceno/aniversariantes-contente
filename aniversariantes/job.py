@@ -33,9 +33,11 @@ def rodar_mensal(
         log.info("Mês salvo no banco")
     log.info("%d aniversariante(s) ativos em %s/%s", len(aniversariantes), mes, ano)
 
+    url_publica = env("PUBLIC_URL").rstrip("/")
     pdf = gerar_pdf(
         aniversariantes, ano, mes, RAIZ / "saida" / f"aniversariantes-{ano}-{mes:02d}.pdf",
         env("NOME_EMPRESA", "Casa Contente"), mostrar_fotos(),
+        url_mural=f"{url_publica}/m/{token}" if token and url_publica else None,   # QR code do mural no fim do PDF
     )
     log.info("PDF gerado: %s", pdf)
     if not enviar:
@@ -44,7 +46,6 @@ def rodar_mensal(
     if destinatarios is None:
         destinatarios = [d.strip() for d in env("EMAIL_DESTINATARIOS", obrigatorio=True).split(",") if d.strip()]
     mes_txt = f"{MESES[mes - 1].lower()} de {ano}"
-    url_publica = env("PUBLIC_URL").rstrip("/")
     paragrafos = [
         "Bom dia, prezados.",
         f"Segue em anexo a relação dos aniversariantes do mês de {mes_txt}.",

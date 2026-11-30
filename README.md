@@ -64,7 +64,7 @@ flowchart LR
 - Um card por pessoa com **foto** (ou as iniciais), **nome**, **empresa** e **data (DD/MM)**, em ordem de dia.
 - A empresa é o **nome fantasia** cadastrado em `TSIEMP` (ex.: "CASA CONTENTE - MATRIZ"). Se ele não estiver disponível, o card mostra a razão social sem sufixos como LTDA ou ME.
 - Quando há muitos aniversariantes, a lista continua nas páginas seguintes, sem cortar nenhum card.
-- No final vem a **faixa amarela** com a mensagem:
+- No final vem a **faixa amarela** com um **QR code do mural** ("Escaneie e mande seu parabéns") ao lado da mensagem. O QR aponta para o link do mural do mês, tanto no PDF do e-mail quanto no baixado pelo painel. Se o link do mural for trocado ("Gerar novo link"), os PDFs já impressos ou enviados deixam de abrir; baixe um PDF novo. A mensagem:
   > *Parabéns e muitas felicidades!*
   > Que suas vidas sejam sempre repletas de saúde, recheadas de paz, cobertas de amor e realizações maravilhosas.
 - Cores da marca: vermelho `#d71921` e amarelo "sorriso" `#fdb917`, com textos em grafite `#3c3c3a`.
