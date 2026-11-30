@@ -60,11 +60,11 @@ flowchart LR
 ## O PDF
 
 - Formato **A4 retrato**, pronto para imprimir e fixar no mural.
-- Identidade visual da **Casa Contente** (cores, fontes e logo, as mesmas do site), com clima festivo: bandeirinhas, balões e confetes em vermelho e amarelo.
+- Mesmo visual do mural online: **topo vermelho** com bandeirinhas penduradas numa linha, confete, logo em selo branco, título "Aniversariantes de <mês>", a contagem de pessoas e borda ondulada sobre o **fundo creme**. As páginas seguintes repetem uma faixa vermelha com as bandeirinhas. Como o PDF é estático, não há textos de interação.
 - Um card por pessoa com **foto** (ou as iniciais), **nome**, **empresa** e **data (DD/MM)**, em ordem de dia.
 - A empresa é o **nome fantasia** cadastrado em `TSIEMP` (ex.: "CASA CONTENTE - MATRIZ"). Se ele não estiver disponível, o card mostra a razão social sem sufixos como LTDA ou ME.
 - Quando há muitos aniversariantes, a lista continua nas páginas seguintes, sem cortar nenhum card.
-- No final vem a mensagem:
+- No final vem a **faixa amarela** com a mensagem:
   > *Parabéns e muitas felicidades!*
   > Que suas vidas sejam sempre repletas de saúde, recheadas de paz, cobertas de amor e realizações maravilhosas.
 - Cores da marca: vermelho `#d71921` e amarelo "sorriso" `#fdb917`, com textos em grafite `#3c3c3a`.
@@ -82,7 +82,7 @@ O mês e o ano mudam automaticamente para o mês do envio.
 
 Um único **Web Service** no Render (mesma imagem Docker) faz tudo:
 
-- **`/m/<token>`: mural público.** Quem tem o link vê os aniversariantes do mês (primeiro e último nome, dia/mês e foto, sem loja, cargo, setor ou ano de nascimento) e manda parabéns com **botões de emoji** (🎉🥳🎂🎈🎁👏❤️🥂): cada clique soma um emoji que vai enchendo o card. Não há texto livre, então não há o que moderar. O link é secreto e fixo por mês.
+- **`/m/<token>`: mural público.** Quem tem o link vê os aniversariantes do mês (primeiro e último nome, dia/mês e foto, sem loja, cargo, setor ou ano de nascimento) e manda parabéns com **botões de emoji** (🎉🥳🎂🎈🎁👏❤️🥂): cada clique soma um emoji que vai enchendo o card. Não há texto livre, então não há o que moderar. O link é secreto e fixo por mês. Tocando na própria foto, a pessoa abre o **gerador de card de parabéns**: uma imagem 1080×1350 (feed) ou 1080×1920 (story) com a foto, o nome, a data e os emojis que ela recebeu, pronta para **compartilhar** (menu nativo do celular) ou **baixar**. O card é desenhado no próprio navegador, então nada é enviado ao servidor.
 - **`/rh`: área do RH**, com senha única (`ADMIN_SENHA`). O gestor escolhe o mês, **baixa o PDF**, **copia o link do mural**, **gera um novo link** (o antigo deixa de funcionar), usa "Atualizar da Sankhya" para recarregar o mês e tem os botões de e-mail: **Enviar teste** (só para o endereço digitado, com "[Teste]" no assunto) e **Enviar agora para o RH** (para `EMAIL_DESTINATARIOS`; marca o mês como enviado, então o envio automático do dia 1º não repete). Os dois usam os dados já carregados, sem consultar a Sankhya.
 - **Envio mensal:** um agendador interno envia o e-mail com o PDF (e o link do mural, se `PUBLIC_URL` estiver definida) **no dia 1º, a partir das 08:00 de Brasília** (`HORA_ENVIO`). Se o serviço estiver fora do ar nesse horário, envia assim que voltar, no mesmo dia. A tabela `envios` evita envio duplicado. Não há mais Cron Job separado.
 

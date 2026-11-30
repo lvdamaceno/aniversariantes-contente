@@ -51,6 +51,7 @@ app.mount("/static", StaticFiles(directory=RAIZ / "templates"), name="static")
 templates = Jinja2Templates(directory=QUI / "templates")
 templates.env.globals["MESES"] = MESES
 templates.env.filters["curto"] = nome_curto
+templates.env.globals["url_base"] = lambda request: env("PUBLIC_URL").rstrip("/") or str(request.base_url).rstrip("/")
 _banco: Banco | None = None
 
 
@@ -187,6 +188,23 @@ def pilha(pessoa: str, contagens: dict[str, int]) -> list[str]:
     return todos[:MAX_NA_PILHA]
 
 
+def descricao_mural(pessoas: list[dict], mes_nome: str) -> str:
+    """Texto da prévia do WhatsApp: só primeiros nomes, como no mural."""
+    nomes = [p["nome"].split()[0] for p in pessoas]
+    mes = mes_nome.lower()
+    if not nomes:
+        return f"Ninguém faz aniversário em {mes}. 🎈"
+    if len(nomes) == 1:
+        quem, verbo = nomes[0], "faz"
+    elif len(nomes) == 2:
+        quem, verbo = f"{nomes[0]} e {nomes[1]}", "fazem"
+    elif len(nomes) == 3:
+        quem, verbo = f"{nomes[0]}, {nomes[1]} e {nomes[2]}", "fazem"
+    else:
+        quem, verbo = f"{nomes[0]}, {nomes[1]}, {nomes[2]} e mais {len(nomes) - 3}", "fazem"
+    return f"{quem} {verbo} aniversário em {mes} 🎂 Toque no link e mande seu parabéns com emojis!"
+
+
 @app.get("/m/{token}")
 def mural(request: Request, token: str):
     m = banco().mes_por_token(token)
@@ -196,6 +214,7 @@ def mural(request: Request, token: str):
     return templates.TemplateResponse(
         request, "mural.html",
         {"m": m, "emojis": EMOJIS, "reacoes": reacoes,
+         "og_descricao": descricao_mural(m["pessoas"], MESES[m["mes"] - 1]),
          "pilhas": {p["pessoa"]: pilha(p["pessoa"], reacoes.get(p["pessoa"], {})) for p in m["pessoas"]},
          "empresa": env("NOME_EMPRESA", "Casa Contente"),
          "fotos": mostrar_fotos(), "mes_nome": MESES[m["mes"] - 1], "mes_curto": MESES[m["mes"] - 1][:3].lower(),

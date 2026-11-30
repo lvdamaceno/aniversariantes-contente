@@ -1,5 +1,22 @@
 {% extends "base.html" %}
 {% block titulo %}Aniversariantes de {{ mes_nome }}{% endblock %}
+{% block og %}
+<meta name="description" content="{{ og_descricao }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Casa Contente">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="{{ base }}/m/{{ m.token }}">
+<meta property="og:title" content="Aniversariantes de {{ mes_nome }} 🎉">
+<meta property="og:description" content="{{ og_descricao }}">
+<meta property="og:image" content="{{ base }}/static/og-aniversariantes.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aniversariantes de {{ mes_nome }} na Casa Contente">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Aniversariantes de {{ mes_nome }} 🎉">
+<meta name="twitter:description" content="{{ og_descricao }}">
+<meta name="twitter:image" content="{{ base }}/static/og-aniversariantes.png">
+{% endblock %}
 {% block manifest %}<link rel="manifest" href="/m/{{ m.token }}/manifest.webmanifest">{% endblock %}
 {% block estilo %}
 <style>
@@ -10,7 +27,11 @@
   @media (min-width:1180px) { .grade { grid-template-columns:repeat(4,1fr); } }
   .card { background:#fff; border-radius:26px; padding:58px 16px 78px; position:relative; box-shadow:0 2px 0 var(--borda), 0 14px 30px -18px rgba(120,70,0,.35); border:2px solid var(--borda); display:flex; flex-direction:column; align-items:center; text-align:center; }
   .card.hoje { border-color:var(--amar); box-shadow:0 0 0 4px var(--amar-claro), 0 14px 30px -18px rgba(120,70,0,.35); }
-  .rosto { position:relative; width:96px; height:96px; margin:0 auto 18px; }
+  .rosto { position:relative; display:block; width:96px; height:96px; margin:0 auto 18px; padding:0; border:0; background:none; font:inherit; color:inherit; cursor:pointer; border-radius:50%; transition:transform .15s; }
+  .rosto:hover { transform:scale(1.05) rotate(-2deg); }
+  .rosto:active { transform:scale(.96); }
+  .rosto:focus-visible { outline:3px solid var(--amar); outline-offset:5px; }
+  .rosto .mais { position:absolute; left:-8px; bottom:-4px; width:34px; height:34px; border-radius:50%; background:#fff; box-shadow:0 3px 8px -2px rgba(0,0,0,.35); display:grid; place-items:center; font-size:17px; line-height:1; }
   .avatar { width:96px; height:96px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--amar); color:var(--grafite); font:600 32px "Fredoka",sans-serif; border:4px solid var(--c); }
   .avatar img { width:100%; height:100%; object-fit:cover; }
   .balao { position:absolute; right:-26px; bottom:-10px; width:54px; height:60px; border-radius:50% 50% 48% 48%; background:var(--c); color:var(--tc); display:grid; place-content:center; text-align:center; line-height:1; box-shadow:inset -5px -6px 0 rgba(0,0,0,.12); transform:rotate(7deg); }
@@ -22,15 +43,25 @@
   .total { margin-top:2px; height:20px; font:500 14px/20px "Manrope",sans-serif; color:var(--suave); }
   .total.sem-total { visibility:hidden; }
   .reacoes { display:grid; grid-template-columns:repeat(4,52px); justify-content:center; gap:8px; margin-top:16px; }
-  .reacoes button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:52px; height:60px; border:0; border-radius:18px; background:var(--creme); font-size:25px; line-height:1; cursor:pointer; padding:0; transition:transform .12s, background .12s, box-shadow .12s; user-select:none; }
+  .reacoes button { position:relative; display:grid; place-items:center; width:52px; height:60px; border:0; border-radius:18px; background:var(--creme); font-size:25px; line-height:1; cursor:pointer; padding:0; transition:transform .12s, background .12s, box-shadow .12s; user-select:none; }
   .reacoes button:hover { background:var(--amar-claro); box-shadow:0 6px 12px -8px rgba(160,90,0,.6); transform:translateY(-2px); }
   .reacoes button:active { transform:scale(.9); }
   .reacoes button:focus-visible { outline:3px solid var(--amar); outline-offset:2px; }
-  .reacoes small { display:block; height:13px; font:600 11px/13px "Fredoka",sans-serif; color:var(--suave); }
+  .reacoes small { position:absolute; left:0; right:0; bottom:4px; text-align:center; font:600 11px/13px "Fredoka",sans-serif; color:var(--suave); }
   .fundo { position:absolute; inset:0; z-index:2; border-radius:inherit; overflow:hidden; pointer-events:none; }
   .fundo span { position:absolute; line-height:1; animation:flutua var(--d,5s) ease-in-out var(--a,0s) infinite; }
   @keyframes flutua { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-5px) } }
   @media (prefers-reduced-motion:reduce) { .fundo span { animation:none } }
+  dialog#dlg-card { border:0; border-radius:26px; padding:20px; width:min(460px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); color:var(--grafite); box-shadow:0 30px 70px -20px rgba(0,0,0,.55); background:#fff; overflow:auto; }
+  dialog#dlg-card::backdrop { background:rgba(60,20,20,.6); }
+  #dlg-card h2 { font-size:22px; margin-bottom:2px; text-align:center; }
+  #dlg-card .sub { text-align:center; color:var(--suave); font-size:14px; margin:0 0 12px; }
+  #dlg-card .formatos { display:flex; justify-content:center; gap:8px; margin-bottom:12px; }
+  #dlg-card .formatos button { border:0; border-radius:999px; padding:8px 16px; background:var(--creme); font:600 14px "Fredoka",sans-serif; color:var(--grafite); cursor:pointer; min-height:40px; }
+  #dlg-card .formatos button[aria-pressed="true"] { background:var(--verm); color:#fff; }
+  #dlg-card canvas { display:block; margin:0 auto 14px; max-width:100%; max-height:52dvh; width:auto; height:auto; border-radius:16px; box-shadow:0 10px 24px -14px rgba(0,0,0,.5); background:var(--creme); }
+  #dlg-card .acoes { display:flex; flex-direction:column; gap:10px; }
+  #dlg-card .aviso-card { text-align:center; font-size:14px; color:var(--suave); min-height:20px; margin:-4px 0 8px; }
   .chuva { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:60; }
   .chuva span { position:absolute; line-height:1; will-change:transform, opacity; }
   .vazio { text-align:center; padding:48px 0; font:500 20px "Fredoka",sans-serif; }
@@ -41,6 +72,7 @@
 {% endblock %}
 {% block corpo %}
 {% set titulo_h1 = "Aniversariantes de " ~ mes_nome %}
+{% set subtitulo2 = "Toque na sua foto e crie seu card de parabéns" if m.pessoas else "" %}
 {% set subtitulo = (m.pessoas|length ~ (" pessoa faz" if m.pessoas|length == 1 else " pessoas fazem") ~ " aniversário neste mês. Toque nos emojis e mande seu parabéns!") if m.pessoas else "" %}
 {% include "_topo.html" %}
 <main class="largo">
@@ -48,13 +80,14 @@
 <div class="grade">
 {% for p in m.pessoas %}
   {% set eh_hoje = (m.ano == hoje.year and m.mes == hoje.month and p.dia == hoje.day) %}
-  <section class="card c{{ loop.index0 % 2 }}{{ ' hoje' if eh_hoje }}" id="p-{{ p.pessoa }}" data-pessoa="{{ p.pessoa }}">
+  <section class="card c{{ loop.index0 % 2 }}{{ ' hoje' if eh_hoje }}" id="p-{{ p.pessoa }}" data-pessoa="{{ p.pessoa }}" data-nome="{{ p.nome|curto }}" data-dia="{{ p.dia }}">
     <div class="fundo" data-lista='{{ pilhas[p.pessoa]|tojson }}' aria-hidden="true"></div>
     {% set rc = reacoes.get(p.pessoa, {}) %}
-    <div class="rosto">
-      {% if fotos %}<div class="avatar">{% if p.foto %}<img src="{{ p.foto }}" alt="">{% else %}{% set pt = p.nome.split() %}{{ (pt[0][0] ~ (pt[-1][0] if pt|length > 1 else ''))|upper }}{% endif %}</div>{% endif %}
-      <div class="balao" aria-label="Dia {{ p.dia }} do mês {{ m.mes }}"><b>{{ p.dia }}</b><small>{{ mes_curto }}</small></div>
-    </div>
+    <button type="button" class="rosto" aria-label="Criar o card de parabéns de {{ p.nome|curto }}">
+      {% if fotos %}<span class="avatar">{% if p.foto %}<img src="{{ p.foto }}" alt="">{% else %}{% set pt = p.nome.split() %}{{ (pt[0][0] ~ (pt[-1][0] if pt|length > 1 else ''))|upper }}{% endif %}</span>{% endif %}
+      <span class="balao" aria-label="Dia {{ p.dia }} do mês {{ m.mes }}"><b>{{ p.dia }}</b><small>{{ mes_curto }}</small></span>
+      <span class="mais" aria-hidden="true">✨</span>
+    </button>
     <h2 class="nome">{{ p.nome|curto }}</h2>
     {% set tot = rc.values()|sum %}
     <div class="total{{ ' sem-total' if not tot }}">{{ tot }} parabéns</div>
@@ -73,6 +106,21 @@
 <p class="vazio">Ninguém faz aniversário em {{ mes_nome|lower }}. 🎈</p>
 {% endif %}
 </main>
+<dialog id="dlg-card" aria-labelledby="dlg-card-titulo">
+  <h2 id="dlg-card-titulo">Seu card de parabéns</h2>
+  <p class="sub">Salve ou compartilhe nas suas redes.</p>
+  <div class="formatos" role="group" aria-label="Formato do card">
+    <button type="button" data-formato="feed" aria-pressed="true">Feed 4:5</button>
+    <button type="button" data-formato="story" aria-pressed="false">Story 9:16</button>
+  </div>
+  <canvas id="card-previa" aria-label="Prévia do card de parabéns"></canvas>
+  <p class="aviso-card" id="card-aviso" role="status"></p>
+  <div class="acoes">
+    <button class="btn" type="button" id="card-compartilhar">Compartilhar</button>
+    <button class="btn amarelo" type="button" id="card-baixar">Baixar imagem</button>
+    <button class="btn sec" type="button" id="card-fechar">Fechar</button>
+  </div>
+</dialog>
 <script>
 (() => {
   const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -174,8 +222,154 @@
     }
   }
 
+  // ===== Card de parabéns para compartilhar (desenhado no navegador, nada sai do aparelho) =====
+  const MES_NOME = {{ mes_nome|lower|tojson }}, MES_CURTO = {{ mes_curto|tojson }};
+  const EMOJI_FONTE = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const carregar = (src) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
+  const ajustar = (g, texto, peso, familia, max, largura) => { let t = max; do { g.font = `${peso} ${t}px ${familia}`; t -= 2; } while (g.measureText(texto).width > largura && t > 30); return t + 2; };
+
+  function bandeirinhas(g, W) {
+    const seg = 270, y0 = 16, sag = 44, cores = ["#fdb917", "#ffffff", "#ffb3ad"];
+    const Q = (x0, t) => [x0 + seg * t, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (y0 + 2 * sag) + t * t * y0];
+    g.lineWidth = 5; g.strokeStyle = "#fff"; g.lineJoin = "round";
+    for (let x0 = -40; x0 < W; x0 += seg) {
+      g.beginPath(); for (let i = 0; i <= 40; i++) { const [x, y] = Q(x0, i / 40); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+      [[.05, .31], [.37, .63], [.69, .95]].forEach(([a, b], k) => {
+        g.beginPath(); for (let i = 0; i <= 8; i++) { const [x, y] = Q(x0, a + (b - a) * i / 8); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+        const [xm, ym] = Q(x0, (a + b) / 2); g.lineTo(xm, ym + 74); g.closePath(); g.fillStyle = cores[k]; g.fill();
+      });
+    }
+  }
+
+  async function desenharCard(card, formato) {
+    const nome = card.dataset.nome, dia = card.dataset.dia, foto = card.querySelector(".avatar img")?.src;
+    const lista = (card._monte?.lista || []).slice(), total = parseInt(card.querySelector(".total").textContent, 10) || 0;
+    const W = 1080, H = formato === "story" ? 1920 : 1350, dy = (H - 1350) / 2;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), rng = semente(nome + formato);
+    await Promise.all([document.fonts.load('700 100px Fredoka'), document.fonts.load('500 40px Manrope')]).catch(() => {});
+
+    // fundo vermelho com brilho suave e confete
+    g.fillStyle = "#d71921"; g.fillRect(0, 0, W, H);
+    const rg = g.createRadialGradient(W / 2, H * .45, 80, W / 2, H * .45, H * .75);
+    rg.addColorStop(0, "rgba(255,255,255,.14)"); rg.addColorStop(1, "rgba(120,0,10,.16)"); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    const confete = ["#fdb917", "#ffffff", "#ffb3ad"];
+    for (let i = 0; i < 90; i++) {
+      g.save(); g.globalAlpha = .35 + rng() * .4; g.fillStyle = confete[i % 3];
+      g.translate(rng() * W, rng() * H); g.rotate(rng() * 6.28);
+      if (i % 3 === 0) { g.beginPath(); g.arc(0, 0, 5 + rng() * 6, 0, 6.28); g.fill(); } else g.fillRect(-9, -4, 18 + rng() * 8, 8);
+      g.restore();
+    }
+    bandeirinhas(g, W);
+
+    // faixa creme com ondinha embaixo
+    const base = H - 150;
+    g.fillStyle = "#fff6e4"; g.fillRect(0, base, W, H - base);
+    for (let x = 0; x < W + 72; x += 72) { g.beginPath(); g.arc(x + 36, base + 2, 38, Math.PI, 0); g.fill(); }
+
+    const zonas = [{ x0: 0, y0: 0, x1: W, y1: 118 }, { x0: 0, y0: base - 40, x1: W, y1: H }];   // áreas onde emoji não entra
+    // logo em selo branco
+    const logoW = 250, logoH = Math.round(logoW * 567 / 1699), pillW = logoW + 110, pillH = logoH + 54, py = 150 + dy;
+    g.save(); g.shadowColor = "#a50f16"; g.shadowOffsetY = 8; g.fillStyle = "#fff";
+    g.beginPath(); g.roundRect((W - pillW) / 2, py, pillW, pillH, pillH / 2); g.fill(); g.restore();
+    try { g.drawImage(await carregar("/static/logo.svg"), (W - logoW) / 2, py + 27, logoW, logoH); } catch (e) {}
+    zonas.push({ x0: (W - pillW) / 2 - 20, y0: py - 15, x1: (W + pillW) / 2 + 20, y1: py + pillH + 25 });
+
+    // título
+    g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const ty = 430 + dy, tam = ajustar(g, "Feliz aniversário!", 700, "Fredoka", 120, W - 140);
+    g.save(); g.shadowColor = "#a50f16"; g.shadowOffsetY = 7; g.fillStyle = "#fff"; g.fillText("Feliz aniversário!", W / 2, ty); g.restore();
+    zonas.push({ x0: 70, y0: ty - tam, x1: W - 70, y1: ty + 20 });
+
+    // foto em círculo com dois anéis
+    const cx = W / 2, cy = 715 + dy, R = 215;
+    g.fillStyle = "#fdb917"; g.beginPath(); g.arc(cx, cy, R + 30, 0, 6.28); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(cx, cy, R + 14, 0, 6.28); g.fill();
+    g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 6.28); g.clip();
+    let img = null; if (foto) { try { img = await carregar(foto); } catch (e) {} }
+    if (img) { const s = Math.min(img.width, img.height); g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, cx - R, cy - R, 2 * R, 2 * R); }
+    else {
+      g.fillStyle = "#fdb917"; g.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+      const pt = nome.split(/\s+/), ini = (pt[0][0] + (pt.length > 1 ? pt[pt.length - 1][0] : "")).toUpperCase();
+      g.fillStyle = "#3c3c3a"; g.font = "700 190px Fredoka"; g.textBaseline = "middle"; g.fillText(ini, cx, cy + 8); g.textBaseline = "alphabetic";
+    }
+    g.restore();
+    zonas.push({ x0: cx - R - 50, y0: cy - R - 50, x1: cx + R + 50, y1: cy + R + 50 });
+
+    // balão com o dia
+    const bx = cx + R * .78, by = cy + R * .8;
+    g.save(); g.translate(bx, by); g.rotate(.12);
+    g.fillStyle = "#fff6e4"; g.beginPath(); g.ellipse(0, 0, 84, 92, 0, 0, 6.28); g.fill();
+    g.beginPath(); g.moveTo(-14, 88); g.lineTo(14, 88); g.lineTo(0, 114); g.closePath(); g.fill();
+    g.fillStyle = "#d71921"; g.textBaseline = "middle"; g.font = "700 82px Fredoka"; g.fillText(dia, 0, -8);
+    g.font = "600 30px Fredoka"; g.fillText(MES_CURTO, 0, 44);
+    g.restore(); g.textBaseline = "alphabetic";
+    zonas.push({ x0: bx - 110, y0: by - 115, x1: bx + 110, y1: by + 140 });
+
+    // nome e data
+    const ny = cy + R + 165;
+    const tn = ajustar(g, nome, 700, "Fredoka", 104, W - 140);
+    g.save(); g.shadowColor = "#a50f16"; g.shadowOffsetY = 6; g.fillStyle = "#fff"; g.fillText(nome, W / 2, ny); g.restore();
+    zonas.push({ x0: 70, y0: ny - tn, x1: W - 70, y1: ny + 24 });
+    g.fillStyle = "#ffe9a6"; g.font = '600 44px Fredoka'; g.fillText(`${dia} de ${MES_NOME}`, W / 2, ny + 66);
+    zonas.push({ x0: 200, y0: ny + 26, x1: W - 200, y1: ny + 84 });
+
+    // rodapé
+    g.fillStyle = "#3c3c3a"; g.font = '600 40px Fredoka';
+    g.fillText(total ? `${total} parabéns dos colegas 🎉` : "Com carinho, equipe Casa Contente 🎉", W / 2, base + 84);
+
+    // emojis recebidos espalhados pelo espaço livre
+    const emojis = lista.length ? lista.slice(-36) : ["🎉", "🥳", "🎂", "🎈", "🎁", "👏", "❤️", "🥂", "🎉", "🎈", "🎂", "🥳"];
+    const pontos = [];
+    for (const e of emojis) {
+      const tamE = 54 + Math.floor(rng() * 5) * 11, r = tamE * .62;
+      let melhor = null, folga = -Infinity;
+      for (let t = 0; t < 120; t++) {
+        const x = r + 24 + rng() * (W - 2 * r - 48), y = r + 24 + rng() * (H - 2 * r - 48);
+        if (zonas.some((z) => x > z.x0 - r && x < z.x1 + r && y > z.y0 - r && y < z.y1 + r)) continue;
+        const f = pontos.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.y - y) - r - p.r), Infinity);
+        if (f > folga) { folga = f; melhor = { x, y }; }
+      }
+      if (!melhor || (folga < 8 && pontos.length)) continue;
+      pontos.push({ ...melhor, r });
+      g.save(); g.translate(melhor.x, melhor.y); g.rotate((rng() - .5) * .6); g.font = `${tamE}px ${EMOJI_FONTE}`;
+      g.textBaseline = "middle"; g.fillText(e, 0, 0); g.restore();
+    }
+    return cv;
+  }
+  window.desenharCard = desenharCard;   // usado também nos testes
+
+  const dlg = document.getElementById("dlg-card"), previa = document.getElementById("card-previa"), aviso = document.getElementById("card-aviso");
+  let cardAtual = null, formato = "feed", gerando = 0;
+  async function atualizarPrevia() {
+    const id = ++gerando; aviso.textContent = "Montando seu card…";
+    const cv = await desenharCard(cardAtual, formato);
+    if (id !== gerando) return;
+    previa.width = cv.width; previa.height = cv.height; previa.getContext("2d").drawImage(cv, 0, 0); aviso.textContent = "";
+  }
+  const arquivo = () => new Promise((ok) => previa.toBlob((b) => ok(new File([b], `parabens-${cardAtual.dataset.nome.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}-${formato}.png`, { type: "image/png" })), "image/png"));
+  document.querySelectorAll(".rosto").forEach((b) => b.addEventListener("click", () => {
+    cardAtual = b.closest(".card"); document.getElementById("dlg-card-titulo").textContent = `Card de parabéns de ${cardAtual.dataset.nome.split(" ")[0]}`;
+    dlg.showModal(); atualizarPrevia();
+  }));
+  dlg.querySelectorAll(".formatos button").forEach((b) => b.addEventListener("click", () => {
+    formato = b.dataset.formato; dlg.querySelectorAll(".formatos button").forEach((x) => x.setAttribute("aria-pressed", x === b)); atualizarPrevia();
+  }));
+  document.getElementById("card-fechar").addEventListener("click", () => dlg.close());
+  document.getElementById("card-baixar").addEventListener("click", async () => {
+    const f = await arquivo(), a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    aviso.textContent = "Imagem salva! 🎉";
+  });
+  document.getElementById("card-compartilhar").addEventListener("click", async () => {
+    const f = await arquivo();
+    try {
+      if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f], title: "Feliz aniversário!", text: "Feliz aniversário! 🎂🎉 — Casa Contente" }); return; }
+    } catch (e) { if (e.name === "AbortError") return; }
+    document.getElementById("card-baixar").click();   // sem compartilhamento nativo: baixa a imagem
+  });
+
   document.querySelectorAll(".card").forEach((card) => {
-    const fundo = card.querySelector(".fundo"), monte = new Fundo(card, fundo, JSON.parse(fundo.dataset.lista));
+    const fundo = card.querySelector(".fundo"), monte = card._monte = new Fundo(card, fundo, JSON.parse(fundo.dataset.lista));
     card.querySelectorAll(".reacoes button").forEach((btn) => {
       btn.addEventListener("click", () => {
         const emoji = btn.dataset.emoji, marca = btn.querySelector("small");

@@ -10,30 +10,42 @@
 
   @page {
     size: A4 portrait;
-    margin: 32mm 14mm 20mm 14mm;
+    margin: 36mm 14mm 20mm 14mm;
+    background: #fff6e4;
     @bottom-center {
       content: "{{ empresa }} · Aniversariantes de {{ mes_nome }} {{ ano }} · página " counter(page) " de " counter(pages);
       font-family: "Manrope"; font-size: 8pt; color: #6b655e;
     }
   }
+  /* 1ª página: o topo vermelho vem colado na borda da folha */
+  @page :first { margin-top: 0; }
 
   * { box-sizing: border-box; }
   body { font-family: "Manrope", sans-serif; color: #3c3c3a; margin: 0; }
 
-  /* ---------- decorações repetidas em todas as páginas ---------- */
-  .bunting { position: fixed; top: -32mm; left: -14mm; width: 210mm; height: 26mm; }
-  .confetti { position: fixed; top: -32mm; left: -14mm; width: 210mm; height: 297mm; z-index: -1; }
-  .balloon-left  { position: absolute; top: -10mm; left: -8mm; width: 26mm; }
-  .balloon-right { position: absolute; top: -12mm; right: -8mm; width: 28mm; }
+  /* ---------- faixa vermelha das páginas seguintes (some fora da folha na 1ª) ---------- */
+  .faixa { position: fixed; top: -36mm; left: -14mm; width: 210mm; height: 31mm; z-index: -1; background: #d71921; overflow: hidden; }
+  .faixa .confete, .faixa .bandeirinhas, .faixa .festao { position: absolute; left: 0; width: 210mm; }
+  .faixa .confete { top: 0; height: 28mm; }
+  .faixa .bandeirinhas { top: 0; height: 26mm; }
+  .faixa .festao { bottom: -0.3mm; height: 6mm; }
 
-  /* ---------- cabeçalho (1ª página) ---------- */
-  header { position: relative; text-align: center; margin: 0 0 9mm 0; padding-top: 1mm; }
-  header .logo { width: 58mm; height: auto; }
-  header h1 {
-    font-family: "Fredoka", sans-serif; font-weight: 600; letter-spacing: -0.5pt;
-    font-size: 34pt; line-height: 1.1; margin: 5mm 0 0 0; color: #3c3c3a;
+  /* ---------- topo da 1ª página (mesmo visual do mural online) ---------- */
+  header.topo {
+    position: relative; margin: 0 -14mm 8mm; padding: 27mm 14mm 14mm; background: #d71921;
+    text-align: center; color: #ffffff; break-inside: avoid; overflow: hidden;
   }
-  header h1 em { font-style: normal; color: #d71921; }
+  header.topo .confete { position: absolute; top: 0; left: 0; width: 210mm; height: 96mm; }
+  header.topo .bandeirinhas { position: absolute; top: 0; left: 0; width: 210mm; height: 26mm; }
+  header.topo .festao { position: absolute; left: 0; bottom: -0.3mm; width: 210mm; height: 6mm; }
+  header.topo .conteudo { position: relative; }
+  header.topo .selo { display: inline-block; padding: 2.4mm 9mm 1.6mm; border-radius: 10mm; background: #ffffff; border-bottom: 1mm solid #b5121a; }
+  header.topo .logo { display: block; width: 46mm; height: auto; }
+  header.topo h1 {
+    font-family: "Fredoka", sans-serif; font-weight: 600; letter-spacing: -0.4pt;
+    font-size: 33pt; line-height: 1.05; margin: 5mm 0 0; color: #ffffff;
+  }
+  header.topo p { margin: 3mm 0 0; font-size: 12.5pt; font-weight: 500; color: #ffe9e7; }
 
   /* ---------- cards ---------- */
   .grid { display: block; font-size: 0; }
@@ -68,66 +80,33 @@
 
   .vazio { text-align: center; font-size: 13pt; color: #6b655e; margin-top: 30mm; }
 
-  .mensagem { margin-top: 10mm; text-align: center; break-inside: avoid; }
-  .mensagem .titulo {
-    font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 21pt; color: #d71921;
+  /* ---------- fechamento: faixa amarela de parabéns (como no mural) ---------- */
+  .mensagem {
+    margin-top: 6mm; padding: 6.5mm 12mm 5.5mm; text-align: center; break-inside: avoid;
+    background: #fdb917; border-radius: 9mm; border-bottom: 1.6mm solid #d99a00;
   }
-  .mensagem p {
-    font-size: 12pt; font-weight: 500; line-height: 1.55; color: #3c3c3a; margin: 2.5mm 0 0;
-  }
+  .mensagem .titulo { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 20pt; color: #3c3c3a; }
+  .mensagem p { font-size: 11.5pt; font-weight: 500; line-height: 1.5; color: #3c3c3a; margin: 2mm 0 0; }
 </style>
 </head>
 <body>
 
-{% set cores = ["#d71921", "#fdb917", "#b0141b", "#fdb917"] %}
-<!-- Bandeirinhas -->
-<svg class="bunting" viewBox="0 0 210 30" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M0 4 Q105 18 210 4" stroke="#b0141b" stroke-width="0.5" fill="none"/>
-  {% for i in range(14) %}
-    {% set x = 4 + i * 14.6 %}
-    {% set t = x / 210 %}
-    {% set y = 4 + 14 * 2 * t * (1 - t) %}
-    <polygon points="{{ x }},{{ y }} {{ x + 11 }},{{ y + 0.3 }} {{ x + 5.5 }},{{ y + 12 }}" fill="{{ cores[i % 4] }}"/>
-  {% endfor %}
-</svg>
+<!-- faixa fixa: aparece nas páginas 2 em diante -->
+<div class="faixa">
+  <div class="confete">{{ confete_faixa }}</div>
+  <div class="bandeirinhas">{{ bandeirinhas }}</div>
+  <div class="festao">{{ festao }}</div>
+</div>
 
-<!-- Confetes -->
-<svg class="confetti" viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg">
-  {% set pts = [(18,40,0),(40,58,1),(170,36,1),(192,62,0),(198,100,1),(60,30,1),(120,28,0),(12,120,1),(200,140,0),(8,210,1),(204,230,0),(16,280,1),(190,284,0),(100,290,1),(30,170,0),(182,190,1),(140,50,0),(10,96,1)] %}
-  {% for x, y, c in pts %}
-    {% if loop.index is even %}
-      <rect x="{{ x }}" y="{{ y }}" width="3" height="1.4" rx="0.5" fill="{{ cores[c] }}" opacity="0.7" transform="rotate({{ loop.index * 23 }} {{ x }} {{ y }})"/>
-    {% else %}
-      <circle cx="{{ x }}" cy="{{ y }}" r="1.1" fill="{{ cores[c] }}" opacity="0.7"/>
-    {% endif %}
-  {% endfor %}
-</svg>
-
-<header>
-<!-- Balões -->
-<svg class="balloon-left" viewBox="0 0 60 110" xmlns="http://www.w3.org/2000/svg">
-  <path d="M22 52 C 20 70, 30 80, 26 108" stroke="#b9b2a8" stroke-width="0.8" fill="none"/>
-  <path d="M40 58 C 42 74, 34 88, 38 108" stroke="#b9b2a8" stroke-width="0.8" fill="none"/>
-  <ellipse cx="22" cy="28" rx="16" ry="20" fill="#d71921"/>
-  <polygon points="19,48 25,48 22,53" fill="#d71921"/>
-  <ellipse cx="17" cy="20" rx="4" ry="6" fill="#fff" opacity=".3"/>
-  <ellipse cx="42" cy="38" rx="13" ry="16" fill="#fdb917"/>
-  <polygon points="39,54 45,54 42,58" fill="#fdb917"/>
-  <ellipse cx="38" cy="32" rx="3" ry="5" fill="#fff" opacity=".4"/>
-</svg>
-<svg class="balloon-right" viewBox="0 0 60 110" xmlns="http://www.w3.org/2000/svg">
-  <path d="M38 50 C 40 70, 30 84, 34 108" stroke="#b9b2a8" stroke-width="0.8" fill="none"/>
-  <path d="M18 60 C 16 76, 24 88, 22 108" stroke="#b9b2a8" stroke-width="0.8" fill="none"/>
-  <ellipse cx="38" cy="27" rx="16" ry="20" fill="#fdb917"/>
-  <polygon points="35,47 41,47 38,52" fill="#fdb917"/>
-  <ellipse cx="33" cy="19" rx="4" ry="6" fill="#fff" opacity=".4"/>
-  <ellipse cx="18" cy="42" rx="13" ry="16" fill="#d71921"/>
-  <polygon points="15,58 21,58 18,62" fill="#d71921"/>
-  <ellipse cx="14" cy="36" rx="3" ry="5" fill="#fff" opacity=".3"/>
-</svg>
-
-  <img class="logo" src="logo.svg" alt="Casa Contente">
-  <h1>Aniversariantes de <em>{{ mes_nome }}</em></h1>
+<header class="topo">
+  <div class="confete">{{ confete_topo }}</div>
+  <div class="bandeirinhas">{{ bandeirinhas }}</div>
+  <div class="conteudo">
+    <span class="selo"><img class="logo" src="logo.svg" alt="Casa Contente"></span>
+    <h1>Aniversariantes de {{ mes_nome }}</h1>
+    {% if total %}<p>{{ total }} {{ "pessoa faz" if total == 1 else "pessoas fazem" }} aniversário neste mês.</p>{% endif %}
+  </div>
+  <div class="festao">{{ festao }}</div>
 </header>
 
 {% if itens %}
