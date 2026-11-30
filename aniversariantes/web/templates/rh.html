@@ -13,6 +13,8 @@
   dialog::backdrop { background:rgba(60,30,20,.55); }
   dialog h2 { font-size:22px; margin-bottom:8px; } dialog p { margin:0 0 16px; }
   .dlg-acoes { display:flex; flex-direction:column; gap:10px; }
+  .troca-senha { display:grid; gap:12px; max-width:380px; }
+  .troca-senha label { display:grid; gap:4px; font-weight:600; font-size:14px; }
   .aviso { background:var(--amar-claro); border-radius:16px; padding:10px 16px; margin-bottom:16px; font-weight:600; }
 </style>
 {% endblock %}
@@ -90,5 +92,15 @@
     </form>
   </div>
   {% endif %}
+  <div class="painel">
+    <h2>Senha de acesso</h2>
+    <p class="detalhe">Ao trocar, quem estiver com o painel aberto em outro aparelho precisará entrar de novo.</p>
+    <form method="post" action="/rh/trocar-senha" class="troca-senha">
+      <label>Senha atual<input type="password" name="atual" required autocomplete="current-password"></label>
+      <label>Nova senha (mínimo 8 caracteres)<input type="password" name="nova" required minlength="8" autocomplete="new-password"></label>
+      <label>Repita a nova senha<input type="password" name="confirmacao" required minlength="8" autocomplete="new-password"></label>
+      <div><button class="btn sec" type="submit">Trocar senha</button></div>
+    </form>
+  </div>
 </main>
 {% endblock %}

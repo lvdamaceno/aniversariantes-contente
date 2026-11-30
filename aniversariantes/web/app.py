@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import random
 import re
@@ -107,8 +108,32 @@ def ip(request: Request) -> str:
     return (request.headers.get("x-forwarded-for") or request.client.host or "?").split(",")[0].strip()
 
 
+ITERACOES_SENHA = 200_000
+
+
+def hash_senha(senha: str) -> str:
+    sal = secrets.token_bytes(16)
+    h = hashlib.pbkdf2_hmac("sha256", senha.encode(), sal, ITERACOES_SENHA)
+    return f"pbkdf2${ITERACOES_SENHA}${sal.hex()}${h.hex()}"
+
+
+def confere_senha(senha: str) -> bool:
+    """Senha trocada pelo painel (guardada com hash no banco); sem ela, vale a variável ADMIN_SENHA."""
+    guardada = banco().config("senha_hash")
+    if not guardada:
+        return secrets.compare_digest(senha.encode(), env("ADMIN_SENHA", obrigatorio=True).encode())
+    _, iteracoes, sal, esperado = guardada.split("$")
+    h = hashlib.pbkdf2_hmac("sha256", senha.encode(), bytes.fromhex(sal), int(iteracoes))
+    return secrets.compare_digest(h.hex(), esperado)
+
+
+def versao_senha() -> str:
+    return banco().config("senha_versao") or ""
+
+
 def logado(request: Request) -> bool:
-    return bool(request.session.get("rh"))
+    # a sessão guarda a "versão" da senha: ao trocar a senha, as outras sessões abertas deixam de valer
+    return bool(request.session.get("rh")) and request.session.get("v", "") == versao_senha()
 
 
 def exigir_rh(request: Request):
@@ -260,10 +285,35 @@ def rh(request: Request, ano: int | None = None, mes: int | None = None, aviso: 
 def login(request: Request, senha: str = Form(...)):
     if limitado(f"login:{ip(request)}", 8, 900):
         raise HTTPException(429, "Muitas tentativas. Aguarde alguns minutos.")
-    esperada = env("ADMIN_SENHA", obrigatorio=True)
-    if not secrets.compare_digest(senha.encode(), esperada.encode()):
+    if not confere_senha(senha):
         return RedirectResponse("/rh?aviso=senha", status_code=303)
     request.session["rh"] = True
+    request.session["v"] = versao_senha()
+    return RedirectResponse("/rh", status_code=303)
+
+
+@app.post("/rh/trocar-senha")
+def trocar_senha(request: Request, atual: str = Form(...), nova: str = Form(...), confirmacao: str = Form(...)):
+    exigir_rh(request)
+    if limitado(f"senha:{ip(request)}", 8, 900):
+        raise HTTPException(429, "Muitas tentativas. Aguarde alguns minutos.")
+    if not confere_senha(atual):
+        erro = "A senha atual está incorreta."
+    elif nova != confirmacao:
+        erro = "A confirmação não é igual à nova senha."
+    elif len(nova) < 8:
+        erro = "A nova senha precisa ter pelo menos 8 caracteres."
+    elif nova == atual:
+        erro = "A nova senha precisa ser diferente da atual."
+    else:
+        erro = None
+    if erro:
+        request.session["flash"] = erro
+    else:
+        banco().definir_config("senha_hash", hash_senha(nova))
+        banco().definir_config("senha_versao", secrets.token_hex(8))
+        request.session["v"] = versao_senha()   # esta sessão continua; as outras precisam entrar de novo
+        request.session["flash"] = "Senha trocada. Use a nova senha no próximo acesso."
     return RedirectResponse("/rh", status_code=303)
 
 

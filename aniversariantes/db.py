@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS reacoes (
     ano INTEGER NOT NULL, mes INTEGER NOT NULL, pessoa TEXT NOT NULL, emoji TEXT NOT NULL,
     qtd INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ano, mes, pessoa, emoji)
 );
+CREATE TABLE IF NOT EXISTS config (
+    chave TEXT PRIMARY KEY, valor TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS envios (
     ano INTEGER NOT NULL, mes INTEGER NOT NULL, enviado_em TEXT NOT NULL, PRIMARY KEY (ano, mes)
 );
@@ -107,6 +110,15 @@ class Banco:
         token = secrets.token_urlsafe(16)
         self._exec("UPDATE meses SET token=%s WHERE ano=%s AND mes=%s", (token, ano, mes))
         return token
+
+    # ---- configurações (ex.: senha trocada pelo painel) ----
+    def config(self, chave: str) -> str | None:
+        r = self._exec("SELECT valor FROM config WHERE chave=%s", (chave,), "one")
+        return r["valor"] if r else None
+
+    def definir_config(self, chave: str, valor: str) -> None:
+        self._exec("INSERT INTO config (chave, valor) VALUES (%s,%s) "
+                   "ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor", (chave, valor))
 
     # ---- controle do envio mensal ----
     def envio_feito(self, ano: int, mes: int) -> bool:
